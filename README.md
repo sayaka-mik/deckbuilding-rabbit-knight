@@ -1,7 +1,7 @@
 # [Sir Mad Boomer: Rabbit Knight/토끼기사: 미친 꼰대 경]
 ## v1.15
 
-<img src="./assets/knight.png" width="400" height="400" style="image-rendering: pixelated;" alt="토끼기사">
+<img src="./assets/logo.png" width="400" height="400" style="image-rendering: pixelated;" alt="토끼기사">
 
 ## 코딩 노베이스 비전공자의 바이브코딩 토이 프로젝트입니다.
 ### 게임모드
