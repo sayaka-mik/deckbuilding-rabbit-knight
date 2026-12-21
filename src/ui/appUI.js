@@ -49,6 +49,11 @@ export const AppUI = {
   mode: 'LOBBY',
   selectedCardIdx: null,
   lastIntentInfo: null,
+  handSizeMode: 'AUTO',       // 'AUTO' | 'COMPACT' | 'NORMAL' | 'EXPANDED'
+  preferredRestHandSize: null, // 'COMPACT' | 'NORMAL' (확대 해제 시 돌아갈 기준 크기)
+  bgmVolume: 35,
+  sfxVolume: 85,
+  _lastSfxPreviewAt: 0,
 
   // 선택 화면 필터 상태 (출발 보급 / 별빛 망토 전체 카드 선택)
   choiceContext: null,
@@ -74,7 +79,12 @@ export const AppUI = {
   init() {
     const prefs = SaveManager.loadPrefs();
     this.battleSpeed = prefs.battleSpeed === 2 ? 2 : 1;
+    this.bgmVolume = Number.isFinite(Number(prefs.bgmVolume)) ? Math.max(0, Math.min(100, Number(prefs.bgmVolume))) : 35;
+    this.sfxVolume = Number.isFinite(Number(prefs.sfxVolume)) ? Math.max(0, Math.min(100, Number(prefs.sfxVolume))) : 85;
     SFX.setEnabled(prefs.sfxEnabled !== false);
+    SFX.setVolume(this.sfxVolume / 100);
+    const bgmEl = document.getElementById('bgm-audio');
+    if (bgmEl) bgmEl.volume = this.bgmVolume / 100;
     SaveManager.loadAutoSave();
 
     this.engine = new CombatEngine();
@@ -145,6 +155,72 @@ export const AppUI = {
         el.classList.toggle('active', ViewportManager.aspectMode === 'FIT');
       }
     });
+
+    this.syncHandSizeUI();
+  },
+
+  getEffectiveHandSize() {
+    if (this.handSizeMode === 'COMPACT' || this.handSizeMode === 'NORMAL' || this.handSizeMode === 'EXPANDED') {
+      return this.handSizeMode;
+    }
+    return ViewportManager.isCompactViewport ? 'COMPACT' : 'NORMAL';
+  },
+
+  isHandExpanded() {
+    return this.getEffectiveHandSize() === 'EXPANDED';
+  },
+
+  isHandCompact() {
+    return this.getEffectiveHandSize() === 'COMPACT';
+  },
+
+  setHandSizeMode(mode) {
+    this.handSizeMode = mode;
+    if (mode === 'COMPACT' || mode === 'NORMAL') {
+      this.preferredRestHandSize = mode;
+    }
+    this.syncHandSizeUI();
+  },
+
+  collapseExpandedHand() {
+    const rest = this.preferredRestHandSize || (ViewportManager.isCompactViewport ? 'COMPACT' : 'NORMAL');
+    this.handSizeMode = rest;
+    this.syncHandSizeUI();
+  },
+
+  toggleHandSize() {
+    SFX.click();
+    const cur = this.getEffectiveHandSize();
+    const order = ['COMPACT', 'NORMAL', 'EXPANDED'];
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    this.setHandSizeMode(next);
+  },
+
+  syncHandSizeUI() {
+    const combatEl = document.getElementById('screen-combat');
+    const scrimEl = document.getElementById('hand-expand-scrim');
+    const btnEl = document.getElementById('btn-hand-size');
+    const size = this.getEffectiveHandSize();
+    const expanded = size === 'EXPANDED';
+    const compact = size === 'COMPACT';
+
+    if (combatEl) {
+      combatEl.classList.toggle('hand-expanded', expanded);
+      combatEl.classList.toggle('hand-compact', compact);
+    }
+    if (scrimEl) {
+      scrimEl.classList.toggle('hidden', !expanded);
+    }
+    if (btnEl) {
+      const labelMap = {
+        COMPACT: '🃏 손패: 작게',
+        NORMAL: '🃏 손패: 보통',
+        EXPANDED: '🔍 손패: 크게'
+      };
+      btnEl.textContent = labelMap[size] || '🃏 손패: 보통';
+      btnEl.classList.toggle('is-expanded', expanded);
+      btnEl.classList.toggle('is-compact', compact);
+    }
   },
 
   toggleFullscreen() {
@@ -177,6 +253,7 @@ export const AppUI = {
         if (e.key === 'Escape') {
           this.toggleModal('modal-menu', false);
           this.toggleModal('modal-info', false);
+          this.toggleModal('modal-audio', false);
         }
         return;
       }
@@ -241,6 +318,91 @@ export const AppUI = {
         btn.classList.toggle('active', SFX.enabled);
       }
     });
+    const audioSfxBtn = document.getElementById('btn-audio-sfx-toggle');
+    if (audioSfxBtn) {
+      audioSfxBtn.textContent = SFX.enabled ? '🔊 ON' : '🔇 OFF';
+      audioSfxBtn.classList.toggle('active', SFX.enabled);
+    }
+
+    const bgmEl = document.getElementById('bgm-audio');
+    const bgmPlaying = Boolean(bgmEl && !bgmEl.paused);
+    const bgmText = bgmPlaying ? '🎵 BGM: ON' : '🔇 BGM: OFF';
+    ['btn-bgm-toggle', 'btn-menu-bgm'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.textContent = bgmText;
+        btn.classList.toggle('active', bgmPlaying);
+      }
+    });
+    const audioBgmBtn = document.getElementById('btn-audio-bgm-toggle');
+    if (audioBgmBtn) {
+      audioBgmBtn.textContent = bgmPlaying ? '🎵 ON' : '🔇 OFF';
+      audioBgmBtn.classList.toggle('active', bgmPlaying);
+    }
+
+    ['menu-bgm-slider', 'audio-bgm-slider'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = String(this.bgmVolume);
+    });
+    ['menu-bgm-val', 'audio-bgm-val'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = `${this.bgmVolume}%`;
+    });
+    ['menu-sfx-slider', 'audio-sfx-slider'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = String(this.sfxVolume);
+    });
+    ['menu-sfx-val', 'audio-sfx-val'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = `${this.sfxVolume}%`;
+    });
+  },
+
+  openAudioModal() {
+    SFX.click();
+    this.syncAudioAndSpeedButtons();
+    this.toggleModal('modal-audio', true);
+  },
+
+  setBgmVolume(val) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+    this.bgmVolume = pct;
+    const bgmEl = document.getElementById('bgm-audio');
+    if (bgmEl) bgmEl.volume = pct / 100;
+    SaveManager.savePrefs({ bgmVolume: pct });
+    this.syncAudioAndSpeedButtons();
+  },
+
+  setSfxVolume(val) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+    this.sfxVolume = pct;
+    SFX.setVolume(pct / 100);
+    if (pct > 0 && !SFX.enabled) {
+      SFX.setEnabled(true);
+    }
+    SaveManager.savePrefs({ sfxVolume: pct, sfxEnabled: SFX.enabled });
+    this.syncAudioAndSpeedButtons();
+
+    const now = Date.now();
+    if (pct > 0 && now - this._lastSfxPreviewAt > 140) {
+      this._lastSfxPreviewAt = now;
+      SFX.click();
+    }
+  },
+
+  testSfxSound() {
+    if (!SFX.enabled) {
+      SFX.setEnabled(true);
+      SaveManager.savePrefs({ sfxEnabled: true });
+      this.syncAudioAndSpeedButtons();
+    }
+    SFX.cardPlay('ATTACK');
+  },
+
+  resetAudioDefaults() {
+    this.setBgmVolume(35);
+    this.setSfxVolume(85);
+    this.showToast('🎚️ 음량을 기본 권장값(BGM 35% / 효과음 85%)으로 복원했습니다.');
   },
 
   toggleSfx() {
@@ -264,20 +426,18 @@ export const AppUI = {
 
   toggleBgm() {
     const audio = document.getElementById('bgm-audio');
-    const btn = document.getElementById('btn-bgm-toggle');
-    if (!audio || !btn) return;
+    if (!audio) return;
 
+    audio.volume = this.bgmVolume / 100;
     if (audio.paused) {
       audio.play().then(() => {
-        btn.textContent = '🎵 BGM: ON';
-        btn.classList.add('active');
+        this.syncAudioAndSpeedButtons();
       }).catch(() => {
         this.openInfo('🔇 재생 실패', '<code>rabbitknight.mp3</code> 파일을 찾을 수 없거나 브라우저에서 차단되었습니다.');
       });
     } else {
       audio.pause();
-      btn.textContent = '🔇 BGM: OFF';
-      btn.classList.remove('active');
+      this.syncAudioAndSpeedButtons();
     }
   },
 
@@ -303,6 +463,7 @@ export const AppUI = {
 
     if (this.selectedCardIdx !== null) {
       this.selectedCardIdx = null;
+      CombatEvents.emit('stage:selectCard', { selected: false, cardType: null });
       this.renderStageActors();
     }
   },
@@ -316,7 +477,12 @@ export const AppUI = {
 
     if (prevCombat && screenId !== 'screen-combat') {
       this._cancelCardDrag();
+      if (this.handSizeMode === 'EXPANDED') this.handSizeMode = 'AUTO';
+      this.syncHandSizeUI();
       CombatEvents.emit('stage:exit', {});
+    }
+    if (screenId === 'screen-combat') {
+      this.syncHandSizeUI();
     }
     if (prevVn && screenId !== 'screen-vn') {
       CombatEvents.emit('vn:exit', {});
@@ -502,6 +668,7 @@ export const AppUI = {
 
   openTacticalMenu() {
     SFX.click();
+    this.syncAudioAndSpeedButtons();
     const isRogue = (this.mode === 'ROGUE_COMBAT' || this.mode === 'ROGUE_HUB');
     const floorText = isRogue
       ? (RogueManager.isDreamMode()
@@ -1777,6 +1944,11 @@ export const AppUI = {
     }
     SFX.cardSelect();
     this.selectedCardIdx = (this.selectedCardIdx === idx) ? null : idx;
+    const selCard = this.selectedCardIdx !== null ? this.engine.player.hand[this.selectedCardIdx] : null;
+    CombatEvents.emit('stage:selectCard', {
+      selected: Boolean(selCard),
+      cardType: selCard?.type || null
+    });
     this.renderStageActors();
   },
 
@@ -1789,6 +1961,11 @@ export const AppUI = {
     const idx = this.selectedCardIdx;
     const card = this.engine.player.hand[idx];
     this.selectedCardIdx = null;
+    CombatEvents.emit('stage:selectCard', { selected: false, cardType: null });
+    // 확대 손패 모드에서 카드를 발동하면 전투 연출이 가리지 않도록 기본/선호 크기로 자동 복귀
+    if (this.isHandExpanded()) {
+      this.collapseExpandedHand();
+    }
     const played = this.engine.playCardFromHand(idx);
     if (played && card) {
       const cutinMeta = CARD_CUTIN_META[card.id];
@@ -1938,9 +2115,14 @@ export const AppUI = {
     });
 
     const orbEl = document.getElementById('player-energy-orb');
-    if (orbEl) orbEl.classList.toggle('empty', p.energy <= 0);
+    if (orbEl) {
+      orbEl.classList.toggle('empty', p.energy <= 0);
+      orbEl.classList.toggle('low', p.energy === 1);
+    }
     const orbNum = document.getElementById('player-energy-num');
-    if (orbNum) orbNum.textContent = `${p.energy}/${p.maxEnergy}`;
+    if (orbNum) orbNum.textContent = String(p.energy);
+    const orbMax = document.getElementById('player-energy-max');
+    if (orbMax) orbMax.textContent = `/${p.maxEnergy}`;
 
     const gemsEl = document.getElementById('player-ap-gems');
     if (gemsEl) {

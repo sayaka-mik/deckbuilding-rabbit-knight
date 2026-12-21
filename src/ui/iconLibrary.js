@@ -144,7 +144,10 @@ const SYMBOL_SVG_PATHS = {
   CONTEXT: '<circle cx="12" cy="12" r="8"/><polygon points="12,6 17,12 12,18 7,12" fill="currentColor" opacity="0.28"/>',
   TRAIT: '<path d="M7 3c0 5 10 5 10 10s-10 5-10 8"/><path d="M17 3c0 5-10 5-10 10s10 5 10 8"/><path d="M8 7h8M8 17h8"/>',
   RELIC: '<polygon points="12,3 19,9 16,20 8,20 5,9" fill="currentColor" opacity="0.24"/><circle cx="12" cy="12" r="2.5"/>',
-  ENEMY: '<circle cx="12" cy="12" r="8" fill="currentColor" opacity="0.16"/><path d="M8 10l2 2-2 2M16 10l-2 2 2 2M9 17h6"/>'
+  ENEMY: '<circle cx="12" cy="12" r="8" fill="currentColor" opacity="0.16"/><path d="M8 10l2 2-2 2M16 10l-2 2 2 2M9 17h6"/>',
+  // 전투 도크 덱 / 묘지 전용 기하학 SVG 아이콘
+  DECK: '<rect x="5" y="4" width="11" height="14" rx="2" fill="currentColor" opacity="0.2"/><path d="M9 20h9a2 2 0 0 0 2-2V8"/><polygon points="10.5,8.5 13,11 10.5,13.5 8,11" fill="currentColor"/>',
+  GRAVE: '<path d="M6 20v-9a6 6 0 0 1 12 0v9" fill="currentColor" opacity="0.2"/><path d="M4 20h16"/><polygon points="12,8 14.5,11.5 12,15 9.5,11.5" fill="currentColor" opacity="0.55"/>'
 };
 
 /**
@@ -163,7 +166,9 @@ export function getCategorySvgIcon(category, seedKey = '', size = 28) {
     CONTEXT: 'var(--fx-yellow)',
     TRAIT: 'var(--fx-blue)',
     RELIC: 'var(--fx-yellow)',
-    ENEMY: 'var(--fx-red)'
+    ENEMY: 'var(--fx-red)',
+    DECK: 'var(--accent)',
+    GRAVE: 'var(--fx-purple)'
   };
 
   const color = colorMap[category] || 'var(--accent)';

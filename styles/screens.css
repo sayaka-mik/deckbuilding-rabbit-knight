@@ -727,28 +727,30 @@ textarea.notepad {
   justify-items: center;
 }
 
-/* 도감 & 보상 공용 컬렉터블 카드 (버프/디버프/의념/특성/유물/개체 카드화!) */
+/* 도감 & 보상 공용 컬렉터블 카드 (버프/디버프/의념/특성/유물/개체 카드화!)
+   - 카드(.game-card)와 동일한 고정 높이 + flex:1/min-height:0/overflow-y:auto 내부 스크롤 구조 적용 */
 .scroll-list[data-layout="collectible-grid"] {
   grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
   gap: 16px;
   justify-items: center;
-  align-items: stretch;
+  align-items: start;
 }
 .scroll-list[data-layout="enemy-codex-grid"] {
-  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(244px, 1fr));
   gap: 16px;
   justify-items: center;
-  align-items: stretch;
+  align-items: start;
 }
 .collectible-card {
   width: 216px;
-  min-height: 248px;
+  height: 268px;
   border-radius: 14px;
   padding: 10px 11px 11px;
   display: flex;
   flex-direction: column;
   gap: 7px;
   position: relative;
+  overflow: hidden;
   border: 2px solid var(--border-strong);
   background: linear-gradient(180deg, #252c48 0%, #161b2e 55%, #101423 100%);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -756,14 +758,13 @@ textarea.notepad {
 }
 .scroll-list[data-layout="collectible-grid"] .collectible-card {
   width: 100%;
-  max-width: 248px;
-  height: 100%;
+  max-width: 244px;
+  height: 268px;
 }
 .scroll-list[data-layout="enemy-codex-grid"] .collectible-card {
   width: 100%;
-  max-width: 292px;
-  min-height: 266px;
-  height: 100%;
+  max-width: 284px;
+  height: 306px;
 }
 .collectible-card.clickable {
   cursor: pointer;
@@ -815,7 +816,7 @@ textarea.notepad {
   flex-shrink: 0;
 }
 .collectible-crest-window {
-  height: 68px;
+  height: 64px;
   flex-shrink: 0;
   border-radius: 9px;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -825,8 +826,8 @@ textarea.notepad {
   justify-content: center;
 }
 .collectible-crest-ring {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: rgba(8, 10, 18, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -846,14 +847,18 @@ textarea.notepad {
   text-overflow: ellipsis;
 }
 .collectible-desc {
-  flex: 1 0 auto;
-  background: rgba(7, 9, 16, 0.64);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: rgba(7, 9, 16, 0.68);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
-  padding: 8px 9px;
+  padding: 7px 8px;
   font-size: 11px;
   color: #d3dcf8;
-  line-height: 1.46;
+  line-height: 1.44;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

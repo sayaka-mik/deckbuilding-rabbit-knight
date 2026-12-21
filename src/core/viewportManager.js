@@ -16,6 +16,7 @@ export const ViewportManager = {
   aspectMode: 'AUTO', // 'AUTO' | 'FIT' (16:9 비율 고정) | 'FILL' (전체 채우기)
   currentScale: 1,
   isFitActive: false,
+  isCompactViewport: false,
   onToastCallback: null,
   onStateChangeCallback: null,
 
@@ -139,6 +140,12 @@ export const ViewportManager = {
     const isPortraitMobile = height > width && width < 760;
     document.body.classList.toggle('is-portrait-mobile', isPortraitMobile);
 
+    // 모바일/컴팩트 뷰포트 여부 (손패 축소·확대 기본값 및 모바일 HUD 여백 보정용)
+    const isCoarsePointer = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const isCompactViewport = height < 620 || width < 920 || (isCoarsePointer && width < 1060);
+    this.isCompactViewport = isCompactViewport;
+    document.body.classList.toggle('is-compact-viewport', isCompactViewport);
+
     // AUTO 모드: 모바일/짧은 높이(<620px) 또는 세로 화면에서는 16:9 비율 고정으로 UI 찌그러짐 방지
     const shouldFit =
       this.aspectMode === 'FIT' ||
@@ -178,7 +185,9 @@ export const ViewportManager = {
         isFullscreen: this.isFullscreen(),
         aspectMode: this.aspectMode,
         aspectLabel: this.getAspectLabel(),
-        scale: this.currentScale
+        scale: this.currentScale,
+        isCompactViewport: this.isCompactViewport,
+        isFitActive: this.isFitActive
       });
     }
   }

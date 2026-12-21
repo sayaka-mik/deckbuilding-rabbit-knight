@@ -8,13 +8,20 @@
 export const SFX = {
   ctx: null,
   enabled: true,
+  volume: 0.85, // 기본 효과음 볼륨 (0.0 ~ 1.0)
 
   setEnabled(flag) {
     this.enabled = Boolean(flag);
   },
 
+  setVolume(vol) {
+    const n = Number(vol);
+    if (!Number.isFinite(n)) return;
+    this.volume = Math.max(0, Math.min(1, n));
+  },
+
   _ensureContext() {
-    if (!this.enabled || typeof window === 'undefined') return null;
+    if (!this.enabled || this.volume <= 0.001 || typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) {
@@ -34,6 +41,9 @@ export const SFX = {
     const ctx = this._ensureContext();
     if (!ctx) return;
 
+    // 효과음이 BGM에 묻히지 않도록 기준 게인을 2.1배 증폭하되 클리핑 방지 상한 적용
+    const scaledGain = Math.min(0.42, Math.max(0.0005, gain * this.volume * 2.1));
+
     const t0 = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -45,7 +55,7 @@ export const SFX = {
     }
 
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.linearRampToValueAtTime(scaledGain, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
 
     osc.connect(g);

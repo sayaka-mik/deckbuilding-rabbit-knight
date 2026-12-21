@@ -97,6 +97,10 @@ export class VNStage {
     if ('outputColorSpace' in this.renderer && THREE.SRGBColorSpace) {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
+    if (THREE.ACESFilmicToneMapping !== undefined) {
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.08;
+    }
 
     this.container.innerHTML = '';
     this.container.appendChild(this.renderer.domElement);
@@ -139,8 +143,13 @@ export class VNStage {
 
   _buildLights() {
     const THREE = this.THREE;
-    const ambient = new THREE.AmbientLight(this.currentTheme.ambientHex, this.currentTheme.ambientIntensity);
+    const ambient = new THREE.AmbientLight(this.currentTheme.ambientHex, this.currentTheme.ambientIntensity * 0.72);
     this.scene.add(ambient);
+
+    const hemiLight = typeof THREE.HemisphereLight === 'function'
+      ? new THREE.HemisphereLight(this.currentTheme.skyMid || this.currentTheme.ambientHex, this.currentTheme.groundHex || 0x1a1e2e, 0.76)
+      : null;
+    if (hemiLight) this.scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(this.currentTheme.keyHex, this.currentTheme.keyIntensity);
     keyLight.position.set(2.5, 9.0, 5.2);
@@ -150,7 +159,7 @@ export class VNStage {
     rimLight.position.set(0, 4.6, -4.8);
     this.scene.add(rimLight);
 
-    this.lights = { ambient, keyLight, rimLight };
+    this.lights = { ambient, hemiLight, keyLight, rimLight };
   }
 
   _buildAmbientParticles() {
@@ -185,6 +194,7 @@ export class VNStage {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach((m) => {
           if (m.map && m.map !== this.glowTexture) m.map.dispose();
+          if (m.bumpMap && m.bumpMap !== this.glowTexture) m.bumpMap.dispose();
           m.dispose();
         });
       }
@@ -214,7 +224,11 @@ export class VNStage {
     }
     if (this.lights.ambient) {
       this.lights.ambient.color.setHex(theme.ambientHex);
-      this.lights.ambient.intensity = theme.ambientIntensity;
+      this.lights.ambient.intensity = theme.ambientIntensity * 0.72;
+    }
+    if (this.lights.hemiLight) {
+      this.lights.hemiLight.color.set(theme.skyMid || theme.ambientHex);
+      this.lights.hemiLight.groundColor.setHex(theme.groundHex || 0x1a1e2e);
     }
     if (this.lights.keyLight) {
       this.lights.keyLight.color.setHex(theme.keyHex);

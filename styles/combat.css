@@ -177,7 +177,118 @@
 }
 
 /* --------------------------------------------------------------------------
-   [2단 - 중앙 가로 전투 무대] 인텐트가 얼굴을 가리지 않도록 상단 분리 배치
+   [1.5단 - 상단 좌·우 전투 HUD] 체력/방어/상태바를 상단으로 이동해 캐릭터·3D 무대 가림 완전 해소
+   -------------------------------------------------------------------------- */
+.combat-hud-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: clamp(12px, 4vw, 60px);
+  padding: 6px clamp(4px, 1vw, 12px) 0;
+  flex-shrink: 0;
+  pointer-events: none;
+  z-index: var(--z-hud);
+}
+.hud-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(360px, 44%);
+  pointer-events: none;
+}
+.hud-side.player-hud {
+  align-items: flex-start;
+}
+.hud-side.enemy-hud {
+  align-items: flex-end;
+}
+
+/* [고시인성 적 다음 행동 예고 배너] — 적 HUD 바로 아래 선명한 발광 배지로 즉각 인지 */
+@keyframes intent-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes intent-danger-pulse {
+  0%, 100% { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 92, 122, 0.42); }
+  50% { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72), 0 0 32px rgba(255, 92, 122, 0.82); }
+}
+.enemy-intent-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px 6px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(46, 14, 24, 0.94), rgba(16, 12, 26, 0.95));
+  backdrop-filter: blur(10px);
+  border: 2px solid #ff6b86;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), 0 0 22px rgba(255, 107, 134, 0.5);
+  cursor: pointer;
+  animation: intent-bob 2.4s ease-in-out infinite, intent-danger-pulse 2.2s ease-in-out infinite;
+  transition: transform 0.14s ease, border-color 0.16s ease;
+  z-index: 26;
+}
+.enemy-intent-pill:hover {
+  transform: scale(1.06);
+}
+.intent-tag {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ff4d6d;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.enemy-intent-pill.intent-magic {
+  background: linear-gradient(135deg, rgba(36, 16, 56, 0.94), rgba(15, 12, 28, 0.95));
+  border-color: #c59bff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), 0 0 22px rgba(197, 155, 255, 0.45);
+  animation: intent-bob 2.6s ease-in-out infinite;
+}
+.enemy-intent-pill.intent-magic .intent-tag {
+  background: #9f6bff;
+}
+.enemy-intent-pill.intent-defend {
+  background: linear-gradient(135deg, rgba(14, 38, 58, 0.94), rgba(12, 16, 28, 0.95));
+  border-color: #6fd4ff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), 0 0 22px rgba(111, 212, 255, 0.45);
+  animation: intent-bob 2.6s ease-in-out infinite;
+}
+.enemy-intent-pill.intent-defend .intent-tag {
+  background: #2fa4e7;
+}
+.enemy-intent-pill.intent-blocked {
+  background: rgba(18, 22, 34, 0.9);
+  border-color: rgba(148, 160, 194, 0.7);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  animation: none;
+  opacity: 0.9;
+}
+.enemy-intent-pill.intent-blocked .intent-tag {
+  background: #55607d;
+}
+.intent-icon { font-size: 19px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.intent-value {
+  font-size: clamp(16px, 1.85vw, 22px);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 10px rgba(255, 255, 255, 0.25);
+}
+.intent-name {
+  font-size: clamp(11.5px, 1.2vw, 13.5px);
+  font-weight: 800;
+  color: #e6ecff;
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   [2단 - 중앙 가로 전투 무대] 100% 개방된 3D 캐릭터 공간
    -------------------------------------------------------------------------- */
 .combat-arena {
   flex: 1;
@@ -187,7 +298,7 @@
   grid-template-columns: 1fr 1fr;
   align-items: stretch;
   gap: clamp(16px, 6vw, 88px);
-  padding: 6px clamp(3%, 6vw, 9%) clamp(4px, 1dvh, 10px);
+  padding: 4px clamp(3%, 6vw, 9%) 4px;
   pointer-events: none;
   z-index: var(--z-arena);
 }
@@ -197,61 +308,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
   position: relative;
   pointer-events: none;
-}
-
-/* [적 머리 위 인텐트 배지] — 캐릭터 머리 위쪽(상단 여백)에 깔끔하게 고정해 얼굴 가림 방지 */
-@keyframes intent-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-.enemy-intent-pill {
-  pointer-events: auto;
-  margin-bottom: auto;
-  margin-top: 2px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: rgba(14, 12, 26, 0.92);
-  backdrop-filter: blur(8px);
-  border: 2px solid rgba(255, 107, 134, 0.85);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 107, 134, 0.25);
-  cursor: pointer;
-  animation: intent-bob 2.6s ease-in-out infinite;
-  transition: transform 0.14s ease, border-color 0.16s ease;
-  z-index: 24;
-}
-.enemy-intent-pill:hover {
-  transform: scale(1.06);
-}
-.enemy-intent-pill.intent-magic {
-  border-color: rgba(197, 155, 255, 0.9);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 18px rgba(197, 155, 255, 0.28);
-}
-.enemy-intent-pill.intent-defend {
-  border-color: rgba(111, 212, 255, 0.9);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 18px rgba(111, 212, 255, 0.28);
-}
-.enemy-intent-pill.intent-blocked {
-  border-color: rgba(130, 140, 170, 0.7);
-  box-shadow: none;
-  opacity: 0.85;
-}
-.intent-icon { font-size: 18px; line-height: 1; }
-.intent-value { font-size: clamp(14px, 1.55vw, 17px); font-weight: 900; color: #fff; }
-.intent-name {
-  font-size: clamp(11.5px, 1.2vw, 13px);
-  font-weight: 700;
-  color: #cfd8f8;
-  max-width: 170px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* 캐릭터 클릭 히트존 & 2D 폴백 스프라이트 (레거시 사각 테두리 발광 완전 제거) */
@@ -259,7 +319,7 @@
   flex: 1;
   min-height: 54px;
   width: clamp(135px, 24vw, 270px);
-  max-height: clamp(110px, 34dvh, 265px);
+  max-height: clamp(130px, 44dvh, 330px);
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -299,21 +359,27 @@
   opacity: 0;
 }
 
-/* 캐릭터 발밑 밀착형 전투 플레이트 (모바일 가독성 강화) */
+/* 상단 좌·우 전투 HUD 플레이트 (컴팩트 글래스모피즘, 캐릭터 무대 완전 비침범) */
 .actor-battle-plate {
   pointer-events: auto;
-  width: min(360px, 95%);
-  background: rgba(11, 14, 24, 0.84);
-  backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(112, 128, 178, 0.48);
+  width: 100%;
+  background: rgba(10, 14, 24, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(112, 128, 178, 0.45);
   border-radius: 12px;
-  padding: 7px 12px 8px;
+  padding: 6px 11px 7px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+.actor-battle-plate.player-plate {
+  border-left: 4px solid var(--fx-blue);
+}
+.actor-battle-plate.enemy-plate {
+  border-right: 4px solid var(--fx-red);
 }
 .actor-battle-plate:hover {
   border-color: var(--border-strong);
@@ -489,71 +555,126 @@
   z-index: 4;
 }
 
-/* [좌하단] 대형 원형 활력 오브 (모바일 가독성 강화) */
+/* 손패 확대 모드 배경 스크림 */
+.hand-expand-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  background: radial-gradient(ellipse at 50% 88%, rgba(6, 10, 22, 0.45), rgba(4, 6, 14, 0.68));
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+}
+
+/* [좌하단] 고시인성 대형 원형 활력 코어 (회전 발광 링 + 대형 잔여 수치 강조) */
 @keyframes orb-pulse {
-  0%, 100% { box-shadow: 0 0 20px rgba(74, 240, 134, 0.45), inset 0 0 18px rgba(190, 255, 214, 0.35); }
-  50% { box-shadow: 0 0 32px rgba(74, 240, 134, 0.78), inset 0 0 24px rgba(190, 255, 214, 0.58); }
+  0%, 100% { box-shadow: 0 0 24px rgba(68, 245, 142, 0.55), inset 0 0 20px rgba(200, 255, 222, 0.42); }
+  50% { box-shadow: 0 0 40px rgba(68, 245, 142, 0.92), inset 0 0 28px rgba(200, 255, 222, 0.68); }
+}
+@keyframes orb-low-pulse {
+  0%, 100% { box-shadow: 0 0 22px rgba(255, 198, 92, 0.52), inset 0 0 18px rgba(255, 238, 186, 0.4); }
+  50% { box-shadow: 0 0 36px rgba(255, 198, 92, 0.9), inset 0 0 24px rgba(255, 238, 186, 0.65); }
+}
+@keyframes orb-ring-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 .energy-orb-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .energy-orb {
-  width: clamp(68px, 9.8dvh, 88px);
-  height: clamp(68px, 9.8dvh, 88px);
+  width: clamp(74px, 10.8dvh, 96px);
+  height: clamp(74px, 10.8dvh, 96px);
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #a8ffcb 0%, #2fd874 42%, #0e693b 86%, #07331e 100%);
-  border: 3px solid #dcffe9;
+  background: radial-gradient(circle at 32% 26%, #d2ffe4 0%, #37e380 38%, #0e7340 82%, #06331e 100%);
+  border: 3px solid #ecfff4;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-  animation: orb-pulse 2.8s ease-in-out infinite;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+  animation: orb-pulse 2.4s ease-in-out infinite;
   position: relative;
+}
+.energy-orb::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 2px dashed rgba(132, 255, 186, 0.62);
+  animation: orb-ring-spin 14s linear infinite;
+  pointer-events: none;
+}
+.energy-orb.low {
+  background: radial-gradient(circle at 32% 26%, #fff5cc 0%, #f5b942 40%, #8f5710 84%, #452605 100%);
+  border-color: #fff0c2;
+  animation: orb-low-pulse 1.8s ease-in-out infinite;
+}
+.energy-orb.low::before {
+  border-color: rgba(255, 214, 120, 0.72);
 }
 .energy-orb.empty {
   background: radial-gradient(circle at 32% 28%, #4d5672 0%, #242a3d 60%, #121622 100%);
   border-color: #5b6587;
   animation: none;
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.78);
 }
-.energy-orb-num {
-  font-size: clamp(22px, 3dvh, 28px);
-  font-weight: 900;
+.energy-orb.empty::before {
+  opacity: 0.2;
+  animation: none;
+}
+.energy-orb-value-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
   line-height: 1;
 }
-.energy-orb-label {
-  font-size: 10.5px;
+.energy-orb-num {
+  font-size: clamp(27px, 3.8dvh, 36px);
+  font-weight: 900;
+  line-height: 0.95;
+  color: #ffffff;
+}
+.energy-orb-max {
+  font-size: clamp(13px, 1.7dvh, 17px);
   font-weight: 800;
-  opacity: 0.92;
-  letter-spacing: 0.05em;
+  color: rgba(235, 255, 245, 0.82);
+}
+.energy-orb-label {
+  font-size: 10px;
+  font-weight: 900;
+  opacity: 0.94;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
 }
 .ap-gems {
   display: flex;
-  gap: 4px;
+  gap: 5px;
 }
 .ap-gem {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  background: #23283b;
-  border: 1px solid #4d577a;
+  background: #1e2336;
+  border: 1.5px solid #4d577a;
+  transition: 0.18s ease;
 }
 .ap-gem.on {
-  background: #53ff94;
-  border-color: #e4ffee;
-  box-shadow: 0 0 6px #53ff94;
+  background: #5aff9c;
+  border-color: #ebfff3;
+  box-shadow: 0 0 9px #53ff94;
+  transform: scale(1.08);
 }
 
-/* 덱 / 묘지 실물 스택 위젯 버튼 (터치 영역 확대) */
+/* 덱 / 묘지 실물 스택 위젯 버튼 (SVG 기하학 아이콘 적용) */
 .pile-widget-btn {
   position: relative;
-  width: clamp(78px, 9vw, 102px);
-  height: clamp(52px, 7.2dvh, 66px);
+  width: clamp(80px, 9vw, 104px);
+  height: clamp(54px, 7.2dvh, 66px);
   padding: 6px;
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(28, 34, 54, 0.94), rgba(14, 18, 30, 0.98));
@@ -562,14 +683,27 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 .pile-widget-btn:hover {
   transform: translateY(-2px);
   border-color: var(--fx-yellow);
 }
-.pile-icon { font-size: 18px; line-height: 1; }
+.pile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.deck-pile .pile-icon {
+  color: var(--fx-blue);
+  filter: drop-shadow(0 0 8px rgba(111, 212, 255, 0.45));
+}
+.grave-pile .pile-icon {
+  color: var(--fx-purple);
+  filter: drop-shadow(0 0 8px rgba(197, 155, 255, 0.45));
+}
 .pile-label { font-size: 11px; color: var(--text-sub); font-weight: 800; }
 .pile-count-badge {
   position: absolute;
@@ -590,6 +724,36 @@
 }
 .pile-count-badge.grave {
   background: var(--fx-purple);
+}
+
+/* [우하단] 손패 크기 전환(작게/크게) 토글 버튼 — 모바일 오른손 엄지 위치 */
+.hand-size-toggle-btn {
+  width: clamp(96px, 11vw, 128px);
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #e6f2ff;
+  background: linear-gradient(180deg, rgba(30, 48, 78, 0.94), rgba(16, 24, 44, 0.96));
+  border: 1.5px solid rgba(111, 212, 255, 0.65);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+.hand-size-toggle-btn:hover {
+  border-color: #a8e4ff;
+  transform: translateY(-1px);
+}
+.hand-size-toggle-btn.is-expanded {
+  background: linear-gradient(180deg, rgba(78, 56, 20, 0.96), rgba(44, 30, 12, 0.98));
+  border-color: var(--fx-yellow);
+  color: #fff2cc;
+  box-shadow: 0 0 18px rgba(242, 193, 107, 0.45);
+}
+.hand-size-toggle-btn.is-compact {
+  background: linear-gradient(180deg, rgba(24, 32, 54, 0.94), rgba(13, 18, 32, 0.96));
+  border-color: rgba(154, 174, 232, 0.55);
+  color: #cfe0ff;
 }
 
 /* [우하단] 턴 종료 대형 터치 버튼 */
@@ -967,25 +1131,148 @@
 .fct-sm { font-size: clamp(16px, 2vw, 22px); }
 
 /* --------------------------------------------------------------------------
-   [모바일 가로 화면 최적화 (높이 <= 520px)] — 크게 누르기 쉬우면서도 무대 확보!
+   [손패 축소(COMPACT) / 확대(EXPANDED) 모드] — 모바일에서 평소엔 무대 확보, 볼 땐 큼직하게!
+   -------------------------------------------------------------------------- */
+#screen-combat.hand-compact {
+  --card-w: clamp(108px, 11.2vw, 128px);
+  --card-h: clamp(114px, 18dvh, 136px);
+}
+#screen-combat.hand-compact .combat-bottom-dock {
+  height: calc(var(--card-h) + 10px);
+}
+#screen-combat.hand-compact .hand-carousel .game-card {
+  padding: 6px;
+  gap: 4px;
+}
+#screen-combat.hand-compact .card-cost-gem {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  top: -7px;
+  left: -7px;
+}
+#screen-combat.hand-compact .card-header-ribbon {
+  min-height: 22px;
+  padding: 2px 5px 2px 20px;
+}
+#screen-combat.hand-compact .card-title-text {
+  font-size: 11px;
+}
+#screen-combat.hand-compact .card-art-window {
+  height: 28px;
+  padding: 0 6px;
+}
+#screen-combat.hand-compact .card-art-emblem svg {
+  width: 20px;
+  height: 20px;
+}
+#screen-combat.hand-compact .card-type-pill {
+  font-size: 8.5px;
+  padding: 1px 5px;
+}
+#screen-combat.hand-compact .card-desc-box {
+  font-size: 9.8px;
+  line-height: 1.28;
+  padding: 4px 5px;
+}
+#screen-combat.hand-compact .card-footer-meta {
+  display: none;
+}
+#screen-combat.hand-compact .hand-carousel .game-card:hover {
+  transform: translateY(-48px) rotate(0deg) scale(1.28);
+}
+#screen-combat.hand-compact .hand-carousel .game-card.selected {
+  transform: translateY(-60px) rotate(0deg) scale(1.36);
+}
+
+/* 확대 보기 모드: 손패를 큼직하게 올려 모든 설명·코스트를 편하게 읽고 드래그/실행 */
+#screen-combat.hand-expanded {
+  --card-w: clamp(168px, 17.5vw, 212px);
+  --card-h: clamp(224px, 36dvh, 276px);
+}
+body.is-compact-viewport #screen-combat.hand-expanded {
+  --card-w: 206px;
+  --card-h: 268px;
+}
+#screen-combat.hand-expanded .combat-bottom-dock {
+  z-index: 42;
+}
+#screen-combat.hand-expanded .hand-stage {
+  padding-bottom: 14px;
+}
+#screen-combat.hand-expanded .hand-carousel .game-card {
+  padding: 10px;
+  gap: 6px;
+  margin-left: -8px;
+  transform: translateY(-10px) rotate(0deg);
+}
+#screen-combat.hand-expanded .hand-carousel .game-card:first-child {
+  margin-left: 0;
+}
+#screen-combat.hand-expanded .card-cost-gem {
+  width: 40px;
+  height: 40px;
+  font-size: 19px;
+}
+#screen-combat.hand-expanded .card-title-text {
+  font-size: 14.5px;
+}
+#screen-combat.hand-expanded .card-art-window {
+  height: 52px;
+}
+#screen-combat.hand-expanded .card-desc-box {
+  font-size: 13.2px;
+  line-height: 1.44;
+  padding: 8px 9px;
+}
+#screen-combat.hand-expanded .hand-carousel .game-card:hover {
+  transform: translateY(-28px) scale(1.06);
+}
+#screen-combat.hand-expanded .hand-carousel .game-card.selected {
+  transform: translateY(-34px) scale(1.09);
+}
+
+/* --------------------------------------------------------------------------
+   [모바일 가로 화면 최적화 (높이 <= 520px)] — 상단 HUD + 컴팩트/확대 손패 조화!
    -------------------------------------------------------------------------- */
 @media (max-height: 520px) {
   :root {
-    --card-w: 126px;
-    --card-h: 152px;
+    --card-w: 112px;
+    --card-h: 126px;
   }
-  .combat-topbar { padding: 4px 10px; }
-  .topbar-right .pill-btn { min-height: 30px; padding: 4px 10px; font-size: 11px; }
-  .actor-battle-plate { padding: 5px 9px; gap: 4px; }
-  .hp-bar-outer { height: 16px; }
-  .hp-bar-text { font-size: 11px; }
-  .card-art-window { height: 30px; }
-  .card-art-emblem { font-size: 18px; }
-  .card-desc-box { font-size: 10.2px; padding: 4px 5px; }
-  .energy-orb { width: 58px; height: 58px; }
-  .energy-orb-num { font-size: 18px; }
-  .end-turn-action-btn { height: 56px; width: 92px; }
-  .pile-widget-btn { height: 46px; width: 74px; }
-  .enemy-intent-pill { padding: 4px 12px; }
-  .hand-stage { padding: 0 8px 6px; }
+  .combat-topbar { padding: 3px 9px; }
+  .topbar-right .pill-btn { min-height: 28px; padding: 3px 9px; font-size: 11px; }
+  .combat-hud-row { padding: 4px 4px 0; gap: 12px; }
+  .hud-side { width: min(300px, 45%); gap: 4px; }
+  .actor-battle-plate { padding: 4px 8px 5px; gap: 3px; }
+  .hp-bar-outer { height: 15px; }
+  .hp-bar-text { font-size: 10.5px; }
+  .status-framed-box { min-height: 20px; }
+  .enemy-intent-pill { padding: 4px 11px 4px 7px; gap: 6px; }
+  .intent-icon { font-size: 15px; }
+  .intent-value { font-size: 15px; }
+  .intent-name { font-size: 11px; max-width: 120px; }
+  .energy-orb { width: 62px; height: 62px; }
+  .energy-orb::before { inset: -5px; }
+  .energy-orb-num { font-size: 22px; }
+  .energy-orb-max { font-size: 11.5px; }
+  .energy-orb-label { font-size: 8.5px; }
+  .ap-gem { width: 8px; height: 8px; }
+  .hand-size-toggle-btn { width: 92px; min-height: 28px; font-size: 10.5px; padding: 4px 8px; }
+  .end-turn-action-btn { height: 50px; width: 92px; }
+  .pile-widget-btn { height: 44px; width: 74px; }
+  .pile-icon svg { width: 19px; height: 19px; }
+  .hand-stage { padding: 0 6px 4px; }
+  #screen-combat.hand-compact {
+    --card-w: 98px;
+    --card-h: 104px;
+  }
+  #screen-combat.hand-expanded {
+    --card-w: 146px;
+    --card-h: 192px;
+  }
+  #screen-combat.hand-expanded .card-cost-gem { width: 32px; height: 32px; font-size: 16px; }
+  #screen-combat.hand-expanded .card-title-text { font-size: 12.5px; }
+  #screen-combat.hand-expanded .card-art-window { height: 36px; }
+  #screen-combat.hand-expanded .card-desc-box { font-size: 11.5px; padding: 5px 6px; }
 }

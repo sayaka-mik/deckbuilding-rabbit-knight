@@ -55,7 +55,7 @@
       <div class="lobby-topbar">
         <div class="lobby-brand-pill">
           <span class="lobby-brand-dot"></span>
-          <span>SIR MAD BOOMER · v1.21</span>
+          <span>SIR MAD BOOMER · v1.23</span>
         </div>
         <div class="lobby-tools">
           <button class="pill-btn" onclick="AppUI.openCodex('CARD')">📚 도감</button>
@@ -63,6 +63,7 @@
           <button class="pill-btn" onclick="AppUI.openPatchNotes()">📋 패치노트</button>
           <button id="btn-sfx-toggle" class="pill-btn active" onclick="AppUI.toggleSfx()">🔊 효과음: ON</button>
           <button id="btn-bgm-toggle" class="pill-btn" onclick="AppUI.toggleBgm()">🔇 BGM: OFF</button>
+          <button class="pill-btn" onclick="AppUI.openAudioModal()">🎚️ 음량</button>
           <button id="btn-aspect-lobby" class="pill-btn" onclick="AppUI.cycleAspectMode()">📐 자동(16:9)</button>
           <button id="btn-fullscreen-lobby" class="pill-btn" onclick="AppUI.toggleFullscreen()">⛶ 전체화면</button>
         </div>
@@ -246,15 +247,11 @@
         </div>
       </div>
 
-      <!-- [2단] 중앙 가로 전투 무대 (좌: 플레이어 / 우: 적 + 머리 위 인텐트 + 밀착 플레이트) -->
-      <div class="combat-arena">
-        <!-- 좌측: 플레이어 영역 -->
-        <div class="arena-side">
-          <div id="arena-actor-player" class="arena-actor-slot" onclick="AppUI.onActorBoxClick(event, 'player')">
-            <div id="sprite-player" class="arena-sprite" data-fit-mode="contain">[내 도트]<br>토끼기사</div>
-          </div>
-
-          <div id="box-player" class="actor-battle-plate" onclick="AppUI.onActorBoxClick(event, 'player')">
+      <!-- [1.5단] 상단 좌·우 전투 HUD (체력/방어/상태바를 상단으로 분리해 캐릭터·무대 가림 완전 해소!) -->
+      <div class="combat-hud-row">
+        <!-- 좌상단: 플레이어 상태 플레이트 -->
+        <div class="hud-side player-hud">
+          <div id="box-player" class="actor-battle-plate player-plate" onclick="AppUI.onActorBoxClick(event, 'player')">
             <div class="plate-header">
               <span id="player-name-label" class="actor-name-label" style="color:var(--fx-yellow);">토끼기사</span>
               <span id="player-armor-badge" class="plate-armor-badge hidden">🛡️ 0</span>
@@ -269,19 +266,9 @@
           </div>
         </div>
 
-        <!-- 우측: 적 영역 (Slay the Spire식 머리 위 인텐트 + 캐릭터 + 밀착 플레이트) -->
-        <div class="arena-side">
-          <div id="enemy-intent-pill" class="enemy-intent-pill" onclick="AppUI.openEnemyIntentDetail(event)">
-            <span id="enemy-intent-icon" class="intent-icon">⚔️</span>
-            <span id="enemy-intent-value" class="intent-value">-</span>
-            <span id="enemy-intent-name" class="intent-name">대기 중</span>
-          </div>
-
-          <div id="arena-actor-enemy" class="arena-actor-slot" onclick="AppUI.onActorBoxClick(event, 'enemy')">
-            <div id="sprite-enemy" class="arena-sprite" data-fit-mode="contain">[적 도트]<br>적</div>
-          </div>
-
-          <div id="box-enemy" class="actor-battle-plate" onclick="AppUI.onActorBoxClick(event, 'enemy')">
+        <!-- 우상단: 적 상태 플레이트 + 고시인성 다음 행동 예고 배너 -->
+        <div class="hud-side enemy-hud">
+          <div id="box-enemy" class="actor-battle-plate enemy-plate" onclick="AppUI.onActorBoxClick(event, 'enemy')">
             <div class="plate-header">
               <span id="enemy-name-label" class="actor-name-label" style="color:var(--fx-red);">적</span>
               <span id="enemy-armor-badge" class="plate-armor-badge hidden">🛡️ 0</span>
@@ -293,6 +280,30 @@
               <div id="enemy-hp-text" class="hp-bar-text">0 / 0</div>
             </div>
             <div id="enemy-status-list" class="status-framed-box"></div>
+          </div>
+
+          <div id="enemy-intent-pill" class="enemy-intent-pill" onclick="AppUI.openEnemyIntentDetail(event)">
+            <span class="intent-tag">NEXT</span>
+            <span id="enemy-intent-icon" class="intent-icon">⚔️</span>
+            <span id="enemy-intent-value" class="intent-value">-</span>
+            <span id="enemy-intent-name" class="intent-name">대기 중</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- [2단] 중앙 가로 전투 무대 (100% 개방된 3D 캐릭터 공간 + 투명 히트존) -->
+      <div class="combat-arena">
+        <!-- 좌측: 플레이어 클릭 히트존 & 2D 폴백 -->
+        <div class="arena-side">
+          <div id="arena-actor-player" class="arena-actor-slot" onclick="AppUI.onActorBoxClick(event, 'player')">
+            <div id="sprite-player" class="arena-sprite" data-fit-mode="contain">[내 도트]<br>토끼기사</div>
+          </div>
+        </div>
+
+        <!-- 우측: 적 클릭 히트존 & 2D 폴백 -->
+        <div class="arena-side">
+          <div id="arena-actor-enemy" class="arena-actor-slot" onclick="AppUI.onActorBoxClick(event, 'enemy')">
+            <div id="sprite-enemy" class="arena-sprite" data-fit-mode="contain">[적 도트]<br>적</div>
           </div>
         </div>
 
@@ -314,21 +325,32 @@
         </div>
       </div>
 
+      <!-- 손패 확대 모드 배경 스크림 (바깥 터치 시 자연스럽게 기본 손패 크기로 복귀) -->
+      <div id="hand-expand-scrim" class="hand-expand-scrim hidden" onclick="AppUI.collapseExpandedHand()"></div>
+
       <!-- 지나간 전체 전투 로그 누적 컨테이너 ([📜 기록] 팝업에서 표시) -->
       <div id="log-box" class="hidden"></div>
 
-      <!-- [3단] 하단 Slay the Spire 도크: 좌(활력 오브+덱) · 중앙(부채꼴 손패) · 우(턴 종료+묘지) -->
+      <!-- [3단] 하단 Slay the Spire 도크: 좌(고시인성 활력 코어+SVG 덱) · 중앙(축소/확대 손패) · 우(손패크기+턴 종료+SVG 묘지) -->
       <div class="combat-bottom-dock">
-        <div class="dock-cluster">
+        <div class="dock-cluster left-cluster">
           <div class="energy-orb-wrap">
             <div id="player-energy-orb" class="energy-orb">
-              <span id="player-energy-num" class="energy-orb-num">3/4</span>
-              <span class="energy-orb-label">활력</span>
+              <div class="energy-orb-value-row">
+                <span id="player-energy-num" class="energy-orb-num">3</span><span id="player-energy-max" class="energy-orb-max">/4</span>
+              </div>
+              <span class="energy-orb-label">잔여 활력</span>
             </div>
             <div id="player-ap-gems" class="ap-gems"></div>
           </div>
-          <button id="btn-deck-pile" class="pile-widget-btn" onclick="AppUI.openPileViewer('DECK')">
-            <span class="pile-icon">🃏</span>
+          <button id="btn-deck-pile" class="pile-widget-btn deck-pile" onclick="AppUI.openPileViewer('DECK')" title="뽑을 덱 보기">
+            <span class="pile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="11" height="14" rx="2" fill="currentColor" opacity="0.22"></rect>
+                <path d="M9 20h9a2 2 0 0 0 2-2V8"></path>
+                <polygon points="9.5,8.2 12.2,11 9.5,13.8 6.8,11" fill="currentColor"></polygon>
+              </svg>
+            </span>
             <span class="pile-label">뽑을 덱</span>
             <span id="deck-count-badge" class="pile-count-badge">0</span>
           </button>
@@ -338,13 +360,22 @@
           <div id="hand-grid" class="hand-carousel"></div>
         </div>
 
-        <div class="dock-cluster">
+        <div class="dock-cluster right-cluster">
+          <button id="btn-hand-size" class="hand-size-toggle-btn" onclick="AppUI.toggleHandSize()" title="손패 크기 순환 (작게 → 보통 → 크게)">
+            🃏 손패: 보통
+          </button>
           <button id="btn-end-turn" class="end-turn-action-btn" onclick="AppUI.onClickEndTurn()">
             <span style="font-size:14px; font-weight:900;">턴 종료</span>
             <span style="font-size:9.5px; opacity:0.8;">END TURN [E]</span>
           </button>
-          <button id="btn-grave-pile" class="pile-widget-btn" onclick="AppUI.openPileViewer('GRAVE')">
-            <span class="pile-icon">🪦</span>
+          <button id="btn-grave-pile" class="pile-widget-btn grave-pile" onclick="AppUI.openPileViewer('GRAVE')" title="묘지 보기">
+            <span class="pile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 20v-9a6 6 0 0 1 12 0v9" fill="currentColor" opacity="0.22"></path>
+                <path d="M4 20h16"></path>
+                <polygon points="12,8 14.6,11.5 12,15 9.4,11.5" fill="currentColor" opacity="0.72"></polygon>
+              </svg>
+            </span>
             <span class="pile-label">묘지</span>
             <span id="grave-count-badge" class="pile-count-badge grave">0</span>
           </button>
@@ -424,9 +455,23 @@
         <div class="screen-header-actions">
           <button id="btn-menu-speed" class="pill-btn" onclick="AppUI.toggleBattleSpeed()">⏩ 전투 속도: 1x</button>
           <button id="btn-menu-sfx" class="pill-btn active" onclick="AppUI.toggleSfx()">🔊 효과음: ON</button>
+          <button id="btn-menu-bgm" class="pill-btn" onclick="AppUI.toggleBgm()">🔇 BGM: OFF</button>
           <button id="btn-menu-aspect" class="pill-btn" onclick="AppUI.cycleAspectMode()">📐 자동(16:9)</button>
           <button id="btn-menu-fullscreen" class="pill-btn" onclick="AppUI.toggleFullscreen()">⛶ 전체화면</button>
           <button class="pill-btn" onclick="AppUI.toggleModal('modal-menu', false)">닫기</button>
+        </div>
+      </div>
+      <div class="audio-mixer-panel compact">
+        <div class="audio-slider-row">
+          <span class="audio-slider-label">🎵 BGM 음량</span>
+          <input id="menu-bgm-slider" class="audio-range" type="range" min="0" max="100" step="1" value="35" oninput="AppUI.setBgmVolume(this.value)">
+          <span id="menu-bgm-val" class="audio-slider-val">35%</span>
+        </div>
+        <div class="audio-slider-row">
+          <span class="audio-slider-label">🔊 효과음 음량</span>
+          <input id="menu-sfx-slider" class="audio-range" type="range" min="0" max="100" step="1" value="85" oninput="AppUI.setSfxVolume(this.value)">
+          <span id="menu-sfx-val" class="audio-slider-val">85%</span>
+          <button class="pill-btn" style="padding:3px 9px; font-size:10.5px;" onclick="AppUI.testSfxSound()">테스트</button>
         </div>
       </div>
       <div id="menu-status-summary" style="font-size:12.5px; display:flex; flex-direction:column; gap:8px;"></div>
@@ -447,6 +492,37 @@
         <button class="pill-btn" onclick="AppUI.toggleModal('modal-info', false)">확인</button>
       </div>
       <div id="info-desc" style="font-size:12.5px; color:var(--text-main); line-height:1.55; max-height: 70vh; overflow-y: auto;">설명</div>
+    </div>
+  </div>
+
+  <!-- [모달 3] 사운드 볼륨 믹서 팝업 -->
+  <div id="modal-audio" class="modal-overlay" onclick="AppUI.toggleModal('modal-audio', false)">
+    <div class="modal-card" style="width:min(480px, 94vw);" onclick="event.stopPropagation()">
+      <div class="screen-header">
+        <strong class="screen-header-title">🎚️ 사운드 음량 설정</strong>
+        <button class="pill-btn" onclick="AppUI.toggleModal('modal-audio', false)">닫기</button>
+      </div>
+      <div class="audio-mixer-panel">
+        <div class="audio-slider-row">
+          <span class="audio-slider-label">🎵 BGM</span>
+          <input id="audio-bgm-slider" class="audio-range" type="range" min="0" max="100" step="1" value="35" oninput="AppUI.setBgmVolume(this.value)">
+          <span id="audio-bgm-val" class="audio-slider-val">35%</span>
+          <button id="btn-audio-bgm-toggle" class="pill-btn" onclick="AppUI.toggleBgm()">🔇 OFF</button>
+        </div>
+        <div class="audio-slider-row">
+          <span class="audio-slider-label">🔊 효과음</span>
+          <input id="audio-sfx-slider" class="audio-range" type="range" min="0" max="100" step="1" value="85" oninput="AppUI.setSfxVolume(this.value)">
+          <span id="audio-sfx-val" class="audio-slider-val">85%</span>
+          <button id="btn-audio-sfx-toggle" class="pill-btn active" onclick="AppUI.toggleSfx()">🔊 ON</button>
+        </div>
+        <div class="audio-mixer-footer">
+          <span style="font-size:11.5px; color:var(--text-sub);">설정은 브라우저에 자동 저장됩니다.</span>
+          <div style="display:flex; gap:6px;">
+            <button class="pill-btn" onclick="AppUI.testSfxSound()">⚔️ 효과음 테스트</button>
+            <button class="pill-btn" onclick="AppUI.resetAudioDefaults()">↺ 기본값</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
