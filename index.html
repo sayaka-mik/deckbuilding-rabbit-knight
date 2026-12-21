@@ -55,7 +55,7 @@
       <div class="lobby-topbar">
         <div class="lobby-brand-pill">
           <span class="lobby-brand-dot"></span>
-          <span>SIR MAD BOOMER · v1.19</span>
+          <span>SIR MAD BOOMER · v1.21</span>
         </div>
         <div class="lobby-tools">
           <button class="pill-btn" onclick="AppUI.openCodex('CARD')">📚 도감</button>
@@ -171,15 +171,25 @@
     </div>
     <div class="vn-stage-wrap">
       <div class="vn-illust-area">
-        <div id="vn-sprite-slot" class="avatar-slot">[스탠딩 도트]<br>토끼기사</div>
+        <div id="vn-bg-canvas-wrap" class="vn-bg-canvas-wrap"></div>
+        <div class="vn-bg-vignette"></div>
+        <div id="vn-location-badge" class="vn-location-badge">📍 노을빛 황야와 갱도 외곽</div>
+        <div id="vn-cast-layer" class="vn-cast-layer solo-cast">
+          <div id="vn-char-left" class="vn-char-slot left is-neutral">
+            <img id="vn-img-left" class="vn-char-img" alt="토끼기사">
+          </div>
+          <div id="vn-char-right" class="vn-char-slot right is-hidden">
+            <img id="vn-img-right" class="vn-char-img" alt="">
+          </div>
+        </div>
       </div>
       <div class="vn-textbox">
-        <div>
-          <div id="vn-speaker" style="font-weight:900; color:var(--fx-yellow); font-size:14.5px; margin-bottom:6px;"></div>
-          <div id="vn-text" style="font-size:14px; line-height:1.6;"></div>
+        <div class="vn-textbox-body">
+          <div id="vn-speaker" class="vn-speaker-badge"></div>
+          <div id="vn-text" class="vn-dialogue-text"></div>
           <div id="vn-choices" class="vn-choices hidden" onclick="event.stopPropagation()"></div>
         </div>
-        <div id="vn-next-hint" style="align-self:flex-end; font-size:11.5px; color:var(--fx-yellow); margin-top:6px;">화면 터치로 계속 ▶</div>
+        <div id="vn-next-hint" class="vn-next-hint">화면 터치로 계속 ▶</div>
       </div>
     </div>
   </div>
@@ -204,6 +214,18 @@
 
     <!-- [시네마틱 스킬/행동 배너 토스트] -->
     <div id="combat-action-banner" class="combat-action-banner"></div>
+
+    <!-- [타이포그래피 + 기울어진 도형 프레임 시네마틱 컷인 레이어] -->
+    <div id="combat-cutin-layer" class="combat-cutin-layer">
+      <div class="cutin-accent-bar"></div>
+      <div class="cutin-band">
+        <div class="cutin-inner">
+          <span id="cutin-eyebrow" class="cutin-eyebrow">SIGNATURE ART</span>
+          <span id="cutin-title" class="cutin-title">폭풍검</span>
+        </div>
+      </div>
+      <div class="cutin-accent-bar bottom"></div>
+    </div>
 
     <!-- [Layer 2] 전투 UI 셸 -->
     <div class="combat-ui-shell">
@@ -346,11 +368,16 @@
       </div>
     </div>
 
+    <div id="choice-floor-track" class="choice-floor-track hidden"></div>
+
     <div class="choice-banner">
       <strong id="choice-header-title" class="screen-header-title">🧭 진행 선택</strong>
       <div id="choice-subtitle" class="choice-subtitle"></div>
     </div>
+
+    <div id="choice-filter-bar" class="choice-filter-bar hidden"></div>
     <div id="choice-list" class="scroll-list"></div>
+    <div id="choice-footer-bar" class="choice-footer-bar hidden"></div>
   </div>
 
   <!-- =========================================================================
@@ -412,14 +439,14 @@
     </div>
   </div>
 
-  <!-- [모달 2] 범용 상세 정보 팝업 -->
+  <!-- [모달 2] 범용 상세 정보 & 카드 갤러리 팝업 -->
   <div id="modal-info" class="modal-overlay" onclick="AppUI.toggleModal('modal-info', false)">
-    <div class="modal-card" onclick="event.stopPropagation()">
+    <div id="modal-info-card" class="modal-card" onclick="event.stopPropagation()">
       <div class="screen-header">
         <strong id="info-title" class="screen-header-title">제목</strong>
         <button class="pill-btn" onclick="AppUI.toggleModal('modal-info', false)">확인</button>
       </div>
-      <div id="info-desc" style="font-size:12.5px; color:var(--text-main); line-height:1.55; max-height: 62vh; overflow-y: auto;">설명</div>
+      <div id="info-desc" style="font-size:12.5px; color:var(--text-main); line-height:1.55; max-height: 70vh; overflow-y: auto;">설명</div>
     </div>
   </div>
 

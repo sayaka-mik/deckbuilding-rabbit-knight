@@ -254,7 +254,7 @@
   text-overflow: ellipsis;
 }
 
-/* 캐릭터 클릭 히트존 & 2D 폴백 스프라이트 */
+/* 캐릭터 클릭 히트존 & 2D 폴백 스프라이트 (레거시 사각 테두리 발광 완전 제거) */
 .arena-actor-slot {
   flex: 1;
   min-height: 54px;
@@ -266,11 +266,9 @@
   justify-content: center;
   cursor: pointer;
   pointer-events: auto;
-  border-radius: 16px;
-  transition: transform 0.15s ease, box-shadow 0.18s ease;
-}
-.arena-actor-slot.drop-target-active {
-  box-shadow: 0 0 0 3px var(--fx-red), inset 0 0 40px rgba(255, 107, 134, 0.35);
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 .arena-actor-slot::before {
   content: '';
@@ -851,35 +849,95 @@
 }
 
 /* --------------------------------------------------------------------------
-   [시각 이펙트] 5색 피드백 + 플로팅 텍스트(FCT)
+   [시각 이펙트] HP 플레이트 미세 흔들림 + 컷인 타이포그래피·기울어진 도형 프레임 + FCT
+   (레거시 초상화 박스 .fx-red~yellow 사각 테두리 잔재 완전 제거!)
    -------------------------------------------------------------------------- */
-@keyframes box-shake {
+@keyframes plate-hit-shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
+  22% { transform: translateX(-5px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
 }
-.fx-red {
-  animation: box-shake 0.3s ease-in-out;
-  border-color: var(--fx-red) !important;
-  box-shadow: 0 0 22px rgba(255, 107, 134, 0.55), inset 0 0 18px rgba(255, 107, 134, 0.35) !important;
+.plate-shake {
+  animation: plate-hit-shake 0.26s ease-in-out;
 }
-.fx-green {
-  border-color: var(--fx-green) !important;
-  box-shadow: 0 0 22px rgba(126, 231, 135, 0.5), inset 0 0 18px rgba(126, 231, 135, 0.3) !important;
+
+/* [시네마틱 컷인 연출] 기울어진 도형 프레임 + 키네틱 타이포그래피 */
+@keyframes cutin-band-in {
+  0% { opacity: 0; transform: translateY(-50%) skewX(-18deg) scaleX(0.18); }
+  16% { opacity: 1; transform: translateY(-50%) skewX(-18deg) scaleX(1.03); }
+  78% { opacity: 1; transform: translateY(-50%) skewX(-18deg) scaleX(1); }
+  100% { opacity: 0; transform: translateY(-50%) skewX(-18deg) scaleX(1.12); }
 }
-.fx-purple {
-  border-color: var(--fx-purple) !important;
-  box-shadow: 0 0 22px rgba(197, 155, 255, 0.5), inset 0 0 18px rgba(197, 155, 255, 0.3) !important;
+@keyframes cutin-text-slide {
+  0% { opacity: 0; transform: translateX(-54px) skewX(18deg); }
+  18% { opacity: 1; transform: translateX(0) skewX(18deg); }
+  80% { opacity: 1; transform: translateX(10px) skewX(18deg); }
+  100% { opacity: 0; transform: translateX(64px) skewX(18deg); }
 }
-.fx-blue {
-  border-color: var(--fx-blue) !important;
-  box-shadow: 0 0 22px rgba(111, 212, 255, 0.5), inset 0 0 18px rgba(111, 212, 255, 0.3) !important;
+.combat-cutin-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 68;
+  overflow: hidden;
+  display: none;
 }
-.fx-yellow {
-  border-color: var(--fx-yellow) !important;
-  box-shadow: 0 0 22px rgba(242, 193, 107, 0.5), inset 0 0 18px rgba(242, 193, 107, 0.3) !important;
+.combat-cutin-layer.active {
+  display: block;
+}
+.cutin-band {
+  position: absolute;
+  top: 40%;
+  left: -8%;
+  width: 116%;
+  height: clamp(86px, 15dvh, 124px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 12px, transparent 12px 24px),
+    linear-gradient(90deg, transparent 0%, var(--cutin-bg, rgba(16, 22, 42, 0.94)) 18%, var(--cutin-bg, rgba(16, 22, 42, 0.94)) 82%, transparent 100%);
+  border-top: 3px solid var(--cutin-accent, #f2c16b);
+  border-bottom: 3px solid var(--cutin-accent, #f2c16b);
+  box-shadow: 0 0 42px rgba(0, 0, 0, 0.72), 0 0 28px var(--cutin-glow, rgba(242, 193, 107, 0.45));
+  animation: cutin-band-in var(--cutin-dur, 0.78s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.cutin-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  animation: cutin-text-slide var(--cutin-dur, 0.78s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.cutin-eyebrow {
+  font-size: clamp(10px, 1.15vw, 12.5px);
+  font-weight: 900;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--cutin-accent, #f2c16b);
+}
+.cutin-title {
+  font-size: clamp(24px, 3.8vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85), 0 0 22px var(--cutin-glow, rgba(242, 193, 107, 0.65));
+}
+.cutin-accent-bar {
+  position: absolute;
+  top: 40%;
+  left: -10%;
+  width: 120%;
+  height: 6px;
+  background: var(--cutin-accent, #f2c16b);
+  opacity: 0.85;
+  transform: translateY(-68px) skewX(-18deg);
+  box-shadow: 0 0 18px var(--cutin-glow, rgba(242, 193, 107, 0.7));
+}
+.cutin-accent-bar.bottom {
+  transform: translateY(62px) skewX(-18deg);
 }
 
 @keyframes fct-float {

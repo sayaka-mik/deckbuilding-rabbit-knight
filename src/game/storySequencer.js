@@ -3,9 +3,43 @@ import { SaveLedger } from '../core/saveLedger.js';
 import { SaveManager } from '../core/saveManager.js';
 import { Entity } from '../core/entity.js';
 import { CombatEvents } from '../core/combatEvents.js';
-import { getCharacterVisual } from '../config/assets.js';
+import { STAGE_THEMES } from '../stage/stageThemes.js';
 import { StoryDB } from '../data/story.js';
 import { AppUI } from '../ui/appUI.js';
+
+// 스토리 챕터별 비주얼 노벨 3D 자연 필드 & 기본 등장 상대 프리셋
+const CHAPTER_VN_SCENES = {
+  stage_1_1: {
+    fieldType: 'WASTELAND',
+    defaultCounterpart: '석궁병 제나',
+    revealPattern: /제나|석궁병/
+  },
+  stage_1_2: {
+    fieldType: 'WASTELAND',
+    defaultCounterpart: '굴토끼',
+    revealPattern: /굴토끼/
+  },
+  stage_1_3: {
+    fieldType: 'WASTELAND',
+    defaultCounterpart: '탈영병 산토',
+    revealPattern: /은발의 토끼|산토/
+  },
+  stage_1_4: {
+    fieldType: 'MAGE_TOWER',
+    defaultCounterpart: '토끼마녀 시향',
+    revealPattern: /안경 너머|시향|마녀/
+  },
+  stage_1_5: {
+    fieldType: 'SNOWFIELD',
+    defaultCounterpart: '설산의 기사',
+    revealPattern: /털외투|서리 창|설산의 기사/
+  },
+  stage_1_6: {
+    fieldType: 'LAKESIDE',
+    defaultCounterpart: '시즌 제나',
+    revealPattern: /제나|갈대우산/
+  }
+};
 
 /**
  * [StorySequencer] 스토리 대본을 순차 실행하고 유저 입력 대기를 관리하는 상태 머신
@@ -50,18 +84,21 @@ export const StorySequencer = {
     AppUI.mode = 'STORY';
     AppUI.go('screen-vn');
 
-    // 비주얼 노벨 스탠딩 일러스트 적용 (#screen-vn이 활성화된 뒤 적용해야 정상 표시됨)
-    const vnVisual = getCharacterVisual('토끼기사 스탠딩', 'player');
-    const vnSlot = document.getElementById('vn-sprite-slot');
-    if (vnSlot && vnVisual.src) {
-      vnSlot.style.backgroundImage = `url('${vnVisual.src}')`;
-      vnSlot.style.backgroundPosition = vnVisual.domPosition;
-      vnSlot.style.backgroundSize = vnVisual.domSize;
-      vnSlot.style.imageRendering = vnVisual.pixelated ? 'pixelated' : 'auto';
-      vnSlot.innerHTML = '';
-    } else if (vnSlot) {
-      vnSlot.innerHTML = '[스탠딩 도트]<br>토끼기사';
-    }
+    // 챕터별 Three.js 자연 필드 배경 및 비주얼 노벨 2인 상반신 스탠딩 초기화
+    const scenePreset = CHAPTER_VN_SCENES[chapter.id] || {
+      fieldType: 'WASTELAND',
+      defaultCounterpart: null,
+      revealPattern: null
+    };
+    const theme = STAGE_THEMES[scenePreset.fieldType] || STAGE_THEMES.WASTELAND;
+    AppUI.resetVnCast({
+      ...scenePreset,
+      locationLabel: theme.label
+    });
+    CombatEvents.emit('vn:enter', {
+      chapterId: chapter.id,
+      fieldType: scenePreset.fieldType
+    });
 
     AppUI.clearLogs();
     this.next();

@@ -1,25 +1,8 @@
 /**
  * ============================================================================
- * Three.js 컨셉 카드 · 의념 · 상태이상 연출 모듈 (src/stage/effectVisuals.js)
- *
- * [지속형 환경·오라 연출]
- * - CTX_TEMPEST (의념:폭풍우)       : 사선 폭우(3D 빗줄기) + 주기적 번개 섬광!
- * - CTX_MIST_FORTRESS (안개얼음성채): 캐릭터 주위 반투명 육각 빙벽(Ice Fortress)!
- * - CTX_CHIVALRY (의념:기사도)      : 발밑 황금 기사도 문양 오라 링!
- * - CTX_SEEKER / CTX_ASCENDANT      : 머리 위 회전하는 신성 황금 후광(Halo)!
- * - CTX_FANG (의념:송곳니)          : 진홍빛 흡혈 파동 링!
- * - THORNS (도깨비바늘)             : 캐릭터 주위를 회전하는 가시 결정 궤도!
- * - BABA_YAGA (바바야가)            : 반사 마력 구체 3개 공전!
- * - CURSE / BLEED / DELIRIUM        : 보라/진홍 저주 소용돌이 링!
- * - BLIND (실명)                    : 어두운 연막 구체!
- *
- * [시그니처 카드 발동 연출]
- * - 폭풍검(047)                     : 하늘에서 내리꽂히는 3D 지그재그 번개!
- * - 얼어붙은 바다여(019)/눈사태(029)/얼음방패(010)/안개얼음성채(030): 3D 빙결 파동!
- * - 희망의 기사(040)/신성의식(044)/숭고(009): 하늘에서 쏟아지는 황금 성광 기둥!
- * - 강제정산(004)/굴절(031)/토끼마녀의 금고(039): 보라 마녀의 소용돌이 폭발!
- * - 토끼기사의 지혜(008)/복수(013)/용자의 행운(011): 대형 황금/진홍 X자 크로스 슬래시!
- * - 오류코드(901)                   : 글리치 큐브 파편 폭발!
+ * Three.js 컨셉 카드 · 의념 · 상태이상 · 규칙 정밀 연출 모듈 (src/stage/effectVisuals.js)
+ * - 쌍방 효과(희망의 기사, 얼어붙은 바다여, 무지몽매, 실명)는 양측 모두 연출
+ * - 반격(도깨비바늘/바바야가), 자해(설산의 독배/피해망상), 상태이상 도트, 완전 방어 분리 연출
  * ============================================================================
  */
 
@@ -33,7 +16,6 @@ export class EffectVisualsManager {
     this.root = new THREE.Group();
     this.scene.add(this.root);
 
-    // 1) 전역 폭풍우(의념:폭풍우) — 빗줄기 LineSegments + 번개 타이머
     this.tempestActive = false;
     this.lightningCooldown = 2.0;
     this.lightningFlash = 0;
@@ -41,13 +23,11 @@ export class EffectVisualsManager {
     this.rainLines.visible = false;
     this.root.add(this.rainLines);
 
-    // 2) 진영별 지속 상태이상/의념 오라 컨테이너
     this.actorAuras = {
       player: this._createActorAuraSet('player'),
       enemy: this._createActorAuraSet('enemy')
     };
 
-    // 3) 일회성 시그니처 카드 3D 이펙트 목록
     this.oneshots = [];
   }
 
@@ -83,9 +63,9 @@ export class EffectVisualsManager {
     const group = new THREE.Group();
     rig.root.add(group);
 
-    // A) 안개얼음성채: 반투명 육각 빙벽 실린더
+    // A) 안개얼음성채: 반투명 육각 빙벽
     const iceWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.42, 1.52, 2.35, 6, 1, true),
+      new THREE.CylinderGeometry(1.38, 1.48, 2.35, 6, 1, true),
       new THREE.MeshStandardMaterial({
         color: 0x8be5ff,
         emissive: 0x1a5f82,
@@ -96,13 +76,13 @@ export class EffectVisualsManager {
         depthWrite: false
       })
     );
-    iceWall.position.y = 1.05;
+    iceWall.position.y = 1.18;
     iceWall.visible = false;
     group.add(iceWall);
 
-    // B) 기사도: 발밑 황금 기사도 문양 링
+    // B) 기사도: 바닥 황금 문양 링
     const chivalryRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.38, 1.58, 8),
+      new THREE.RingGeometry(1.32, 1.52, 8),
       new THREE.MeshBasicMaterial({
         color: 0xf2c16b,
         transparent: true,
@@ -113,13 +93,13 @@ export class EffectVisualsManager {
       })
     );
     chivalryRing.rotation.x = -Math.PI / 2;
-    chivalryRing.position.y = -0.16;
+    chivalryRing.position.y = 0.03;
     chivalryRing.visible = false;
     group.add(chivalryRing);
 
-    // C) 구도자 / 승천자: 머리 위 회전 성광 후광(Halo)
+    // C) 구도자 / 승천자: 머리 위 성광 후광
     const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.75, 0.045, 8, 32),
+      new THREE.TorusGeometry(0.74, 0.045, 8, 32),
       new THREE.MeshBasicMaterial({
         color: 0xffe89e,
         transparent: true,
@@ -127,14 +107,14 @@ export class EffectVisualsManager {
         blending: THREE.AdditiveBlending
       })
     );
-    halo.rotation.x = Math.PI / 2 - 0.2;
-    halo.position.y = 2.95;
+    halo.rotation.x = Math.PI / 2 - 0.18;
+    halo.position.y = 3.1;
     halo.visible = false;
     group.add(halo);
 
-    // D) 도깨비바늘: 회전하는 가시 결정 6개
+    // D) 도깨비바늘: 회전 가시 결정 6개
     const thornsGroup = new THREE.Group();
-    thornsGroup.position.y = 0.9;
+    thornsGroup.position.y = 1.0;
     const thornMat = new THREE.MeshBasicMaterial({ color: 0x7ee787 });
     for (let i = 0; i < 6; i++) {
       const ang = (i / 6) * Math.PI * 2;
@@ -147,22 +127,22 @@ export class EffectVisualsManager {
     thornsGroup.visible = false;
     group.add(thornsGroup);
 
-    // E) 바바야가: 공전하는 반사 화염/서리 구체 3개
+    // E) 바바야가: 공전 반사 구체 3개
     const babayagaGroup = new THREE.Group();
-    babayagaGroup.position.y = 1.45;
+    babayagaGroup.position.y = 1.5;
     const orbMat = new THREE.MeshBasicMaterial({ color: 0xff8a75 });
     for (let i = 0; i < 3; i++) {
       const ang = (i / 3) * Math.PI * 2;
       const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 1), orbMat);
-      orb.position.set(Math.cos(ang) * 1.32, Math.sin(ang) * 0.25, Math.sin(ang) * 1.32);
+      orb.position.set(Math.cos(ang) * 1.32, Math.sin(ang) * 0.22, Math.sin(ang) * 1.32);
       babayagaGroup.add(orb);
     }
     babayagaGroup.visible = false;
     group.add(babayagaGroup);
 
-    // F) 디버프(저주/출혈/착란) 소용돌이 링
+    // F) 디버프(저주/출혈/착란) 바닥 소용돌이 링
     const debuffRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.05, 1.32, 6),
+      new THREE.RingGeometry(1.02, 1.28, 6),
       new THREE.MeshBasicMaterial({
         color: 0xc59bff,
         transparent: true,
@@ -173,13 +153,13 @@ export class EffectVisualsManager {
       })
     );
     debuffRing.rotation.x = -Math.PI / 2;
-    debuffRing.position.y = -0.12;
+    debuffRing.position.y = 0.04;
     debuffRing.visible = false;
     group.add(debuffRing);
 
-    // G) 송곳니 / 언데드 붉은·영혼 오라
+    // G) 송곳니 / 언데드 링
     const fangRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.26, 0.04, 8, 28),
+      new THREE.TorusGeometry(1.22, 0.04, 8, 28),
       new THREE.MeshBasicMaterial({
         color: 0xff4d6d,
         transparent: true,
@@ -188,21 +168,21 @@ export class EffectVisualsManager {
       })
     );
     fangRing.rotation.x = Math.PI / 2;
-    fangRing.position.y = 0.15;
+    fangRing.position.y = 0.16;
     fangRing.visible = false;
     group.add(fangRing);
 
     // H) 실명 연막 구체
     const blindCloud = new THREE.Mesh(
-      new THREE.SphereGeometry(0.55, 10, 8),
+      new THREE.SphereGeometry(0.52, 10, 8),
       new THREE.MeshBasicMaterial({
         color: 0x262038,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.52,
         depthWrite: false
       })
     );
-    blindCloud.position.set(0, 2.2, 0.35);
+    blindCloud.position.set(0, 2.3, 0.32);
     blindCloud.visible = false;
     group.add(blindCloud);
 
@@ -219,9 +199,6 @@ export class EffectVisualsManager {
     };
   }
 
-  /**
-   * 현재 전투 스냅샷(양측 의념·버프·디버프)을 읽어 지속 환경/오라 연출을 실시간 동기화
-   */
   syncFromCombatState(playerData, enemyData) {
     const allStatuses = [...(playerData?.statuses || []), ...(enemyData?.statuses || [])];
     const hasTempest = allStatuses.some(s => s.id === 'CTX_TEMPEST' && s.stacks > 0);
@@ -254,58 +231,172 @@ export class EffectVisualsManager {
   }
 
   /**
-   * 컨셉 카드 발동 시 전용 3D 시그니처 이펙트 재생
+   * 게임 규칙과 1:1 일치하는 컨셉 카드 발동 3D 연출
    */
   triggerCardConceptVfx(cardId, cardType) {
-    // 047 폭풍검 -> 하늘에서 내리꽂히는 3D 번개
+    // 047 폭풍검 -> 하늘에서 내리꽂히는 3D 번개 + 즉각 폭우
     if (cardId === '047') {
       this.spawnLightningBolt('enemy', 0x9ee6ff);
       this.lightningFlash = 1.0;
       return;
     }
 
-    // 019 얼어붙은 바다여 / 029 눈사태 / 010 얼음방패 / 030 안개얼음성채 -> 빙결 파동
-    if (['019', '029', '010', '030'].includes(cardId)) {
-      const target = cardId === '019' ? 'enemy' : 'player';
-      this.spawnIceWave(target);
-      if (cardId === '019') this.spawnIceWave('player');
+    // 040 희망의 기사 -> 자신과 적 "모두"의 버프/디버프 정화 -> 양측 모두에게 성광 기둥!
+    if (cardId === '040') {
+      this.spawnHolyPillar('player');
+      this.spawnHolyPillar('enemy');
       return;
     }
 
-    // 040 희망의 기사 / 044 신성의식 / 009 숭고 / 042 생명보험 -> 황금 성광 기둥
-    if (['040', '044', '009', '042'].includes(cardId)) {
-      this.spawnHolyPillar(cardId === '040' ? 'enemy' : 'player');
+    // 044 신성의식 / 009 숭고 / 042 생명보험 -> 아군 성광 기둥
+    if (['044', '009', '042'].includes(cardId)) {
+      this.spawnHolyPillar('player');
       return;
     }
 
-    // 004 강제정산 / 031 굴절 / 039 토끼마녀의 금고 / 003 저주 / 012 착란 -> 마녀의 보라 마법진 소용돌이
+    // 019 얼어붙은 바다여 -> 양측 모두 피해 + 아군 방어도 -> 양측 빙결 파동!
+    if (cardId === '019') {
+      this.spawnIceWave('player');
+      this.spawnIceWave('enemy');
+      return;
+    }
+
+    // 029 눈사태 / 010 얼음방패 / 030 안개얼음성채 -> 아군 빙결 파동
+    if (['029', '010', '030'].includes(cardId)) {
+      this.spawnIceWave('player');
+      return;
+    }
+
+    // 020 무지몽매 / 026 실명 -> 양측 모두에게 상태이상 -> 양측 파동!
+    if (['020', '026'].includes(cardId)) {
+      this.spawnWitchVortex('player', 0xc59bff);
+      this.spawnWitchVortex('enemy', 0xc59bff);
+      return;
+    }
+
+    // 017 설산의 독배 / 045 피해망상 -> 자해 스킬 (적은 움직이지 않음!)
+    if (['017', '045'].includes(cardId)) {
+      this.spawnSelfHarmPulse('player');
+      return;
+    }
+
+    // 004 강제정산 / 031 굴절 / 039 토끼마녀의 금고 / 003 저주 / 012 착란 -> 마녀 소용돌이
     if (['004', '031', '039', '003', '012'].includes(cardId)) {
-      this.spawnWitchVortex('enemy');
+      this.spawnWitchVortex('enemy', 0xc88cff);
       return;
     }
 
-    // 008 토끼기사의 지혜 / 013 복수 / 011 용자의 행운 -> X자 대형 검기 크로스 슬래시
+    // 008 토끼기사의 지혜 / 013 복수 / 011 용자의 행운 -> X자 대형 검기
     if (['008', '013', '011'].includes(cardId)) {
       const col = cardId === '013' ? 0xff4d6d : 0xf2c16b;
       this.spawnCrossSlash('enemy', col);
       return;
     }
 
-    // 901 오류코드 -> 글리치 큐브 파편 폭발
+    // 901 오류코드 -> 글리치 큐브 폭발
     if (cardId === '901') {
       this.spawnGlitchBurst('enemy');
       return;
     }
 
-    // 그 외 공격/마법 일반 시그니처 보조
     if (cardType === 'ATTACK') {
       this.spawnCrossSlash('enemy', 0xff9eb0, 0.72);
     }
   }
 
   /**
-   * 3D 지그재그 번개 줄기 생성 (폭풍검 & 폭풍우 유지 중 주기적 낙뢰)
+   * 반격 전용 3D 반사 에너지 빔 (도깨비바늘 / 바바야가 — 때리는 모션 대신 반사 광선!)
    */
+  spawnCounterBeam(fromSide, toSide, colorHex = 0x7ee787) {
+    const THREE = this.THREE;
+    const fromRig = this.actors[fromSide];
+    const toRig = this.actors[toSide];
+    if (!fromRig || !toRig) return;
+
+    const pts = [];
+    const x1 = fromRig.root.position.x;
+    const x2 = toRig.root.position.x;
+    const segs = 10;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const arcY = 1.25 + Math.sin(t * Math.PI) * 0.75 + (i > 0 && i < segs ? (Math.random() - 0.5) * 0.35 : 0);
+      pts.push(new THREE.Vector3(x1 + (x2 - x1) * t, arcY, 0.35));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    const line = new THREE.Line(geo, mat);
+    this.root.add(line);
+    this.oneshots.push({ obj: line, geo, mat, age: 0, maxAge: 0.32, kind: 'fade' });
+  }
+
+  /**
+   * 자해 전용 내향 수축 펄스 (설산의 독배 / 피해망상 — 적이 때리지 않음!)
+   */
+  spawnSelfHarmPulse(side) {
+    const THREE = this.THREE;
+    const rig = this.actors[side];
+    if (!rig) return;
+
+    const geo = new THREE.RingGeometry(1.15, 1.45, 28);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xff4d6d,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(rig.root.position.x, 1.35, rig.root.position.z + 0.35);
+    this.root.add(mesh);
+    this.oneshots.push({ obj: mesh, geo, mat, age: 0, maxAge: 0.38, kind: 'implode' });
+  }
+
+  /**
+   * 상태이상 도트(저주/출혈/착란/인내 폭발) 및 HP 상실 전용 내부 파열 연출
+   */
+  spawnStatusAffliction(side, colorHex = 0xc59bff) {
+    const THREE = this.THREE;
+    const rig = this.actors[side];
+    if (!rig) return;
+
+    const geo = new THREE.OctahedronGeometry(0.9, 0);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.85
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(rig.root.position.x, 1.35, rig.root.position.z + 0.3);
+    this.root.add(mesh);
+    this.oneshots.push({ obj: mesh, geo, mat, age: 0, maxAge: 0.42, kind: 'vortex' });
+  }
+
+  /**
+   * 방어막 완전 차단(BLOCKED) 전용 육각 쉴드 튕겨냄 연출
+   */
+  spawnBlockDeflect(side) {
+    const THREE = this.THREE;
+    const rig = this.actors[side];
+    if (!rig) return;
+
+    const geo = new THREE.RingGeometry(0.8, 1.15, 6);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x7dcfff,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    const frontX = rig.root.position.x + (side === 'player' ? 0.55 : -0.55);
+    mesh.position.set(frontX, 1.35, rig.root.position.z + 0.45);
+    this.root.add(mesh);
+    this.oneshots.push({ obj: mesh, geo, mat, age: 0, maxAge: 0.32, kind: 'cross' });
+  }
+
   spawnLightningBolt(side, colorHex = 0xc2f0ff) {
     const THREE = this.THREE;
     const rig = this.actors[side];
@@ -321,32 +412,20 @@ export class EffectVisualsManager {
       pts.push(new THREE.Vector3(baseX + jitter, 7.6 * (1 - t) + 0.1, baseZ + jitter * 0.3));
     }
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({
-      color: colorHex,
-      transparent: true,
-      opacity: 1
-    });
+    const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
     const line = new THREE.Line(geo, mat);
     this.root.add(line);
     this.oneshots.push({ obj: line, geo, mat, age: 0, maxAge: 0.28, kind: 'fade' });
   }
 
-  /**
-   * 3D 빙결 결정 파동 (얼음방패/눈사태/얼어붙은 바다여/안개얼음성채)
-   */
   spawnIceWave(side) {
     const THREE = this.THREE;
     const rig = this.actors[side];
     if (!rig) return;
 
     const group = new THREE.Group();
-    group.position.set(rig.root.position.x, 0.1, rig.root.position.z);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0x8ae8ff,
-      transparent: true,
-      opacity: 0.85,
-      wireframe: false
-    });
+    group.position.set(rig.root.position.x, -0.05, rig.root.position.z);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x8ae8ff, transparent: true, opacity: 0.85 });
     const geos = [];
     for (let i = 0; i < 6; i++) {
       const ang = (i / 6) * Math.PI * 2;
@@ -362,9 +441,6 @@ export class EffectVisualsManager {
     this.oneshots.push({ obj: group, geos, mat, age: 0, maxAge: 0.55, kind: 'iceWave' });
   }
 
-  /**
-   * 황금 성광 기둥 (희망의 기사 / 신성의식 / 숭고)
-   */
   spawnHolyPillar(side) {
     const THREE = this.THREE;
     const rig = this.actors[side];
@@ -385,17 +461,14 @@ export class EffectVisualsManager {
     this.oneshots.push({ obj: pillar, geo, mat, age: 0, maxAge: 0.62, kind: 'pillar' });
   }
 
-  /**
-   * 마녀의 보라 마법진 소용돌이 (강제정산 / 굴절 / 토끼마녀의 금고)
-   */
-  spawnWitchVortex(side) {
+  spawnWitchVortex(side, colorHex = 0xc88cff) {
     const THREE = this.THREE;
     const rig = this.actors[side];
     if (!rig) return;
 
     const geo = new THREE.TorusGeometry(1.35, 0.12, 8, 28);
     const mat = new THREE.MeshBasicMaterial({
-      color: 0xc88cff,
+      color: colorHex,
       transparent: true,
       opacity: 0.9,
       blending: THREE.AdditiveBlending
@@ -406,9 +479,6 @@ export class EffectVisualsManager {
     this.oneshots.push({ obj: ring, geo, mat, age: 0, maxAge: 0.52, kind: 'vortex' });
   }
 
-  /**
-   * 대형 X자 검기 크로스 슬래시 (토끼기사의 지혜 / 복수 / 용자의 행운)
-   */
   spawnCrossSlash(side, colorHex = 0xf2c16b, scale = 1.0) {
     const THREE = this.THREE;
     const rig = this.actors[side];
@@ -435,9 +505,6 @@ export class EffectVisualsManager {
     this.oneshots.push({ obj: group, geos: [g1, g2], mat, age: 0, maxAge: 0.34, kind: 'cross' });
   }
 
-  /**
-   * 오류코드(901) 글리치 큐브 폭발
-   */
   spawnGlitchBurst(side) {
     const THREE = this.THREE;
     const rig = this.actors[side];
@@ -445,12 +512,7 @@ export class EffectVisualsManager {
 
     const group = new THREE.Group();
     group.position.set(rig.root.position.x, 1.3, rig.root.position.z + 0.35);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xd08cff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.95
-    });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xd08cff, wireframe: true, transparent: true, opacity: 0.95 });
     const geos = [];
     for (let i = 0; i < 8; i++) {
       const g = new THREE.BoxGeometry(0.28, 0.28, 0.28);
@@ -464,7 +526,6 @@ export class EffectVisualsManager {
   }
 
   update(dt, elapsed) {
-    // 1) 의념:폭풍우 — 비 내림 + 주기적 낙뢰 섬광
     if (this.tempestActive) {
       const pos = this.rainLines.geometry.attributes.position;
       const fallSpeed = 14.5 * dt;
@@ -494,7 +555,6 @@ export class EffectVisualsManager {
       this.lights.keyLight.intensity = Math.max(this.lights.keyLight.intensity, 1.8 + this.lightningFlash * 3.0);
     }
 
-    // 2) 진영별 지속 오라 회전/펄스
     ['player', 'enemy'].forEach((side) => {
       const aura = this.actorAuras[side];
       if (!aura) return;
@@ -502,7 +562,7 @@ export class EffectVisualsManager {
       if (aura.chivalryRing.visible) aura.chivalryRing.rotation.z += dt * 0.8;
       if (aura.halo.visible) {
         aura.halo.rotation.z += dt * 1.2;
-        aura.halo.position.y = 2.95 + Math.sin(elapsed * 2.6) * 0.08;
+        aura.halo.position.y = 3.1 + Math.sin(elapsed * 2.6) * 0.06;
       }
       if (aura.thornsGroup.visible) aura.thornsGroup.rotation.y += dt * 2.1;
       if (aura.babayagaGroup.visible) aura.babayagaGroup.rotation.y -= dt * 2.4;
@@ -512,11 +572,10 @@ export class EffectVisualsManager {
         aura.fangRing.scale.set(s, s, 1);
       }
       if (aura.blindCloud.visible) {
-        aura.blindCloud.position.x = Math.sin(elapsed * 2.2) * 0.18;
+        aura.blindCloud.position.x = Math.sin(elapsed * 2.2) * 0.16;
       }
     });
 
-    // 3) 일회성 시그니처 이펙트 업데이트 & 정리
     for (let i = this.oneshots.length - 1; i >= 0; i--) {
       const fx = this.oneshots[i];
       fx.age += dt;
@@ -537,6 +596,10 @@ export class EffectVisualsManager {
         const s = 1.15 - p * 0.45;
         fx.obj.scale.set(s, 1, s);
         fx.mat.opacity = Math.max(0, (1 - p) * 0.72);
+      } else if (fx.kind === 'implode') {
+        const s = Math.max(0.15, 1.35 - p * 1.15);
+        fx.obj.scale.set(s, s, 1);
+        fx.mat.opacity = Math.max(0, (1 - p) * 0.9);
       } else if (fx.kind === 'vortex') {
         fx.obj.rotation.z += dt * 7.5;
         fx.obj.rotation.y += dt * 5.0;

@@ -133,10 +133,10 @@ export class CombatEngine {
     return { action: primaryAction, blocker: primaryBlocker, isFallback: false };
   }
 
-  // 대상 초상화 박스에 5색 테두리/흔들림 연출 요청
-  emitFx(targetEntity, fxClass) {
+  // 대상 시각 연출 요청 (meta로 공격/반격/자해/상태도트/방어막/쌍방효과 등 규칙 문맥 전달)
+  emitFx(targetEntity, fxClass, meta = {}) {
     if (this.onFxCallback && targetEntity) {
-      this.onFxCallback(targetEntity === this.player ? 'box-player' : 'box-enemy', fxClass);
+      this.onFxCallback(targetEntity === this.player ? 'box-player' : 'box-enemy', fxClass, meta);
     }
   }
 
@@ -236,8 +236,39 @@ export class CombatEngine {
     if (actualLost > 0) {
       this.emitFloatingText(target, `-${actualLost}`, 'fct-red');
     }
-    if (actualLost > 0 || packet.amount > 0) {
-      this.emitFx(target, 'fx-red');
+
+    // 게임 규칙에 정확히 부합하는 연출 분류 (공격/반격/자해/상태이상 도트/체력상실/완전방어/빗나감 분리)
+    const reasonStr = String(packet.reason || '');
+    const isMissed = Boolean(packet.missed) || (packet.baseAmount > 0 && packet.amount === 0 && packet.logs.some(l => l.includes('실명')));
+    const isSelfHarm = Boolean(source && source === target);
+    const isCounter = /도깨비바늘|바바야가/.test(reasonStr);
+    const isStatusDot = packet.type === DAMAGE_TYPE.STATUS || !source;
+    const isHpLoss = packet.type === DAMAGE_TYPE.HP_LOSS;
+
+    if (isMissed) {
+      this.emitFx(target, 'fx-yellow', { kind: 'MISS', reason: reasonStr });
+    } else if (actualLost === 0 && packet.amount > 0) {
+      // 방어도가 피해를 100% 막아낸 경우: 피격 대신 금속성 방어 튕겨냄 연출
+      this.emitFx(target, 'fx-blue', {
+        kind: 'BLOCKED',
+        isSelfHarm,
+        attackerSide: (source && source !== target) ? (source === this.player ? 'player' : 'enemy') : null,
+        isStrike: Boolean(packet.isStrike),
+        reason: reasonStr
+      });
+    } else if (actualLost > 0 || packet.amount > 0) {
+      let kind = 'SKILL_BURST';
+      if (isSelfHarm) kind = 'SELF_HARM';
+      else if (isCounter) kind = 'COUNTER';
+      else if (isHpLoss) kind = 'HP_LOSS';
+      else if (isStatusDot) kind = 'STATUS_DOT';
+      else if (packet.isStrike && source && source !== target) kind = 'ATTACK_STRIKE';
+
+      this.emitFx(target, 'fx-red', {
+        kind,
+        attackerSide: (source && source !== target) ? (source === this.player ? 'player' : 'enemy') : null,
+        reason: reasonStr
+      });
     }
 
     const note = packet.logs.length ? ` [${packet.logs.join(', ')}]` : '';
@@ -295,7 +326,7 @@ export class CombatEngine {
       });
     }
     target.armor += finalAmount;
-    this.emitFx(target, 'fx-blue');
+    this.emitFx(target, 'fx-blue', { kind: 'ARMOR', reason });
     this.emitFloatingText(target, `🛡️+${finalAmount}`, 'fct-blue');
     this.emitLog(`🛡️ [${reason}] ${target.name} 방어도 +${finalAmount} (현재:${target.armor})`, 'log-sys');
     this.notifyRender();
@@ -326,7 +357,7 @@ export class CombatEngine {
     target.hp = Math.min(target.maxHp, target.hp + amount);
     const actualHealed = target.hp - prev;
 
-    this.emitFx(target, 'fx-green');
+    this.emitFx(target, 'fx-green', { kind: 'HEAL', reason });
     if (actualHealed > 0) {
       this.emitFloatingText(target, `💚+${actualHealed}`, 'fct-green');
     }
@@ -337,7 +368,7 @@ export class CombatEngine {
   // 활력(AP) 회복 처리 (최대 활력 상한 초과 불가)
   recoverEnergy(user, amount) {
     user.energy = Math.min(user.maxEnergy, user.energy + amount);
-    this.emitFx(user, 'fx-yellow');
+    this.emitFx(user, 'fx-yellow', { kind: 'ENERGY' });
     this.emitLog(`⚡ ${user.name} 활력 +${amount} (현재:${user.energy}/${user.maxEnergy})`, 'log-sys');
     this.notifyRender();
   }

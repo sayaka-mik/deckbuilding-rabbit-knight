@@ -15,53 +15,71 @@ import { EnemyDB, EnemyMeta, DREAM_BOSS_ORDER } from '../data/enemies.js';
 import { StoryDB } from '../data/story.js';
 import { RogueManager } from '../game/rogueManager.js';
 import { StorySequencer } from '../game/storySequencer.js';
-import { renderGameCardHtml, summarizeEnemyIntent } from './cardRenderer.js';
+import { renderGameCardHtml, renderCollectibleCardHtml, summarizeEnemyIntent } from './cardRenderer.js';
+import { getCategorySvgIcon, getCardArchetypeKey } from './iconLibrary.js';
 import { LobbyBackdrop } from './lobbyBackdrop.js';
+
+// 시그니처 카드 컷인 메타 (타이포그래피 + 기울어진 프레임 + 전용 효과음)
+const CARD_CUTIN_META = {
+  '008': { eyebrow: 'CHIVALRY // WISDOM', tone: 'gold', accent: '#f2c16b', bg: 'rgba(42, 30, 14, 0.94)', glow: 'rgba(242, 193, 107, 0.55)' },
+  '040': { eyebrow: 'KNIGHT OF HOPE // DUAL PURGE', tone: 'gold', accent: '#ffe599', bg: 'rgba(34, 30, 18, 0.94)', glow: 'rgba(255, 229, 153, 0.6)' },
+  '047': { eyebrow: 'TEMPEST BLADE // STORM CALL', tone: 'storm', accent: '#7dcfff', bg: 'rgba(12, 28, 48, 0.95)', glow: 'rgba(125, 207, 255, 0.6)' },
+  '004': { eyebrow: 'CONTRACT // FORCED SETTLEMENT', tone: 'witch', accent: '#c59bff', bg: 'rgba(34, 16, 52, 0.95)', glow: 'rgba(197, 155, 255, 0.6)' },
+  '013': { eyebrow: 'VENGEANCE // RETRIBUTION', tone: 'crimson', accent: '#ff6b86', bg: 'rgba(48, 14, 24, 0.95)', glow: 'rgba(255, 107, 134, 0.6)' },
+  '019': { eyebrow: 'FROZEN SEA // ABSOLUTE ZERO', tone: 'frost', accent: '#8be8ff', bg: 'rgba(12, 32, 48, 0.95)', glow: 'rgba(139, 232, 255, 0.6)' },
+  '030': { eyebrow: 'FROST CITADEL // AEGIS', tone: 'frost', accent: '#7dcfff', bg: 'rgba(14, 30, 48, 0.95)', glow: 'rgba(125, 207, 255, 0.55)' },
+  '039': { eyebrow: 'WITCH VAULT // ARCANE OVERLOAD', tone: 'witch', accent: '#c59bff', bg: 'rgba(32, 14, 52, 0.95)', glow: 'rgba(197, 155, 255, 0.6)' },
+  '044': { eyebrow: 'SACRED RITE // IMMUNITY', tone: 'gold', accent: '#ffe599', bg: 'rgba(34, 28, 16, 0.94)', glow: 'rgba(255, 229, 153, 0.55)' },
+  '045': { eyebrow: 'PARANOIA // THORNS COUNTER', tone: 'crimson', accent: '#ff6b86', bg: 'rgba(46, 14, 24, 0.95)', glow: 'rgba(255, 107, 134, 0.55)' },
+  '048': { eyebrow: 'TUNED FANG // BLOOD HARVEST', tone: 'crimson', accent: '#ff6b86', bg: 'rgba(46, 14, 26, 0.95)', glow: 'rgba(255, 107, 134, 0.55)' },
+  '901': { eyebrow: 'SYSTEM ANOMALY // ERROR 901', tone: 'witch', accent: '#d08cff', bg: 'rgba(28, 12, 46, 0.96)', glow: 'rgba(208, 140, 255, 0.65)' }
+};
 
 /**
  * ============================================================================
- * AppUI (StS + HSR + Pokémon 스타일 가로 UI/UX 컨트롤러)
- * - 자동 저장 + 포켓몬식 3슬롯 세이브
- * - 상단 거대 로그 박스 폐기 -> 자동 템포 재생(1x/2x/스킵) + 시네마틱 스킬 토스트 + 기록 모달
- * - 부채꼴 실물 카드 손패 + 드래그 앤 드롭 타겟팅 화살표 + 더블탭 + 키보드 단축키
- * - Slay the Spire식 적 머리 위 인텐트 배지 + 원형 활력 오브 + 덱/묘지 파일 위젯 + 상단 패시브 바
+ * AppUI (전면 업그레이드된 가로 UI/UX 컨트롤러)
+ * - 레거시 초상화 사각 테두리 잔재 완전 제거
+ * - 출발 보급 조합 필터/3슬롯 트레이 · 보상/갈림길/캠프/호수 카드화 · 덱/묘지 실물 카드 갤러리 모달
+ * - 도감 전 항목 카드화 · 상황별 정밀 전투 연출 · 타이포그래피/도형/SFX 컷인
  * ============================================================================
  */
 export const AppUI = {
   engine: null,
   lobbyBackdrop: null,
-  mode: 'LOBBY',          // 'LOBBY' | 'STORY' | 'ROGUE_HUB' | 'ROGUE_COMBAT'
-  selectedCardIdx: null,  // 선택 중인 손패 인덱스
-  lastIntentInfo: null,   // 적 머리 위 인텐트 클릭 시 팝업용 상세 정보
+  mode: 'LOBBY',
+  selectedCardIdx: null,
+  lastIntentInfo: null,
 
-  // --- [자동 템포 연출 큐 상태] ---
+  // 선택 화면 필터 상태 (출발 보급 / 별빛 망토 전체 카드 선택)
+  choiceContext: null,
+  choiceFilter: { archetype: 'ALL', type: 'ALL' },
+
+  // 자동 템포 연출 큐
   logViewMode: 'STEP',
   presentationQueue: [],
   pendingFxList: [],
   pendingFloatingTexts: [],
   postQueueActions: [],
-  battleSpeed: 1,         // 1 (보통 340ms) | 2 (빠름 150ms) — 클릭 노가다 없이 자동 진행!
+  battleSpeed: 1,
   autoLogTimer: null,
   bannerHideTimer: null,
+  cutinTimer: null,
   toastTimer: null,
 
-  // --- [카드 드래그 앤 드롭 상태] ---
   dragState: null,
 
   // ==========================================================================
-  // [A] 초기화 · 자동 저장 복원 · 오디오 · 키보드 단축키
+  // [A] 초기화 · 자동 저장 · 뷰포트 · 오디오 · 단축키
   // ==========================================================================
   init() {
-    // 1) 사용자 환경설정 및 자동 저장 복원
     const prefs = SaveManager.loadPrefs();
     this.battleSpeed = prefs.battleSpeed === 2 ? 2 : 1;
     SFX.setEnabled(prefs.sfxEnabled !== false);
     SaveManager.loadAutoSave();
 
-    // 2) 전투 엔진 초기화 및 콜백 연결
     this.engine = new CombatEngine();
-    this.engine.onFxCallback = (boxId, fxClass) => {
-      this.pendingFxList.push({ boxId, fxClass });
+    this.engine.onFxCallback = (boxId, fxClass, meta = {}) => {
+      this.pendingFxList.push({ boxId, fxClass, meta });
     };
     this.engine.onFloatingTextCallback = (boxId, text, colorClass) => {
       this.pendingFloatingTexts.push({ boxId, text, colorClass });
@@ -77,7 +95,6 @@ export const AppUI = {
 
     StorySequencer.init(this.engine);
 
-    // 3) 로비 메인 로고 & 라이브 별빛 배경 시작
     const logoUrl = getAssetUrl('메인 로고');
     const logoSlot = document.getElementById('main-logo-slot');
     if (logoSlot && logoUrl) {
@@ -146,7 +163,6 @@ export const AppUI = {
   },
 
   _bindGlobalControls() {
-    // 손패 포인터 드래그 / 클릭 통합 리스너 (이벤트 위임)
     const handGrid = document.getElementById('hand-grid');
     if (handGrid) {
       handGrid.addEventListener('pointerdown', (e) => this._onHandPointerDown(e));
@@ -155,7 +171,6 @@ export const AppUI = {
     window.addEventListener('pointerup', (e) => this._onHandPointerUp(e));
     window.addEventListener('pointercancel', () => this._cancelCardDrag());
 
-    // PC 키보드 단축키 (1~9 카드 선택/실행, E/Space 턴 종료, Esc 취소)
     window.addEventListener('keydown', (e) => {
       if (e.target && ['TEXTAREA', 'INPUT'].includes(e.target.tagName)) return;
       if (document.querySelector('.modal-overlay.open')) {
@@ -207,10 +222,9 @@ export const AppUI = {
   },
 
   syncAudioAndSpeedButtons() {
-    const speedLabel = `⏩ ${this.battleSpeed}x`;
     const speedBtn = document.getElementById('btn-speed-toggle');
     if (speedBtn) {
-      speedBtn.textContent = speedLabel;
+      speedBtn.textContent = `⏩ ${this.battleSpeed}x`;
       speedBtn.classList.toggle('active', this.battleSpeed === 2);
     }
     const menuSpeedBtn = document.getElementById('btn-menu-speed');
@@ -244,7 +258,6 @@ export const AppUI = {
     this.showToast(`전투 연출 속도: ${this.battleSpeed}x`);
   },
 
-  // 기존 호환용 별칭
   toggleAutoLogPlay() {
     this.toggleBattleSpeed();
   },
@@ -268,7 +281,6 @@ export const AppUI = {
     }
   },
 
-  // 전투 화면 빈 곳 클릭 처리
   handleCombatScreenClick(event) {
     if (event.target.closest('button, .s-tag, .passive-icon-chip, .game-card, .enemy-intent-pill')) return;
 
@@ -279,13 +291,11 @@ export const AppUI = {
       return;
     }
 
-    // 재생 중인 연출이 있으면 클릭 한 번으로 즉시 다음 프레임 가속
     if (this.presentationQueue.length > 0) {
       this.advanceLogStep();
       return;
     }
 
-    // 카드가 선택된 상태에서 적/전투 무대를 클릭하면 즉시 발동! (Slay the Spire 편의성)
     if (this.selectedCardIdx !== null && event.target.closest('.combat-arena')) {
       this.executeSelectedCard();
       return;
@@ -299,6 +309,7 @@ export const AppUI = {
 
   go(screenId) {
     const prevCombat = document.getElementById('screen-combat')?.classList.contains('active');
+    const prevVn = document.getElementById('screen-vn')?.classList.contains('active');
     document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
     const target = document.getElementById(screenId);
     if (target) target.classList.add('active');
@@ -306,6 +317,9 @@ export const AppUI = {
     if (prevCombat && screenId !== 'screen-combat') {
       this._cancelCardDrag();
       CombatEvents.emit('stage:exit', {});
+    }
+    if (prevVn && screenId !== 'screen-vn') {
+      CombatEvents.emit('vn:exit', {});
     }
     if (this.lobbyBackdrop) {
       this.lobbyBackdrop.setActive(screenId === 'screen-start');
@@ -336,7 +350,7 @@ export const AppUI = {
   },
 
   // ==========================================================================
-  // [B] 세이브 슬롯(포켓몬 스타일 3슬롯 + 자동저장) · 모달 · 도감 · 패치노트
+  // [B] 세이브 슬롯 · 업그레이드 모달 · 도감 카드화 · 패치노트
   // ==========================================================================
   renderSaveSlots() {
     const autoEl = document.getElementById('autosave-card');
@@ -421,20 +435,15 @@ export const AppUI = {
   },
 
   quickAutoSaveNow() {
-    if (this.mode === 'ROGUE_COMBAT' || this.mode === 'ROGUE_HUB') {
-      RogueManager.syncToSaveLedger();
-    } else {
-      SaveManager.autoSave();
-    }
+    if (this.mode === 'ROGUE_COMBAT' || this.mode === 'ROGUE_HUB') RogueManager.syncToSaveLedger();
+    else SaveManager.autoSave();
     SFX.click();
     this.renderSaveSlots();
     this.showToast('💾 현재 상태가 자동 저장되었습니다.');
   },
 
   saveToSlot(slotIdx) {
-    if (this.mode === 'ROGUE_COMBAT' || this.mode === 'ROGUE_HUB') {
-      RogueManager.syncToSaveLedger();
-    }
+    if (this.mode === 'ROGUE_COMBAT' || this.mode === 'ROGUE_HUB') RogueManager.syncToSaveLedger();
     SaveManager.saveToSlot(slotIdx);
     SFX.click();
     this.renderSaveSlots();
@@ -463,9 +472,11 @@ export const AppUI = {
     if (el) el.classList.toggle('open', show);
   },
 
-  openInfo(title, descHtml) {
+  openInfo(title, descHtml, options = {}) {
     document.getElementById('info-title').textContent = title;
     document.getElementById('info-desc').innerHTML = descHtml;
+    const cardEl = document.getElementById('modal-info-card');
+    if (cardEl) cardEl.classList.toggle('wide-gallery', Boolean(options.wide));
     this.toggleModal('modal-info', true);
   },
 
@@ -513,10 +524,13 @@ export const AppUI = {
     }).join(' ') || '<span style="color:var(--text-sub);">없음</span>';
 
     document.getElementById('menu-status-summary').innerHTML = `
-      <div>🏰 진행 위치: <b>${floorText}</b> | 💥 누적 피격: <b>${hitCount}회</b></div>
-      <div style="font-size:11px; color:var(--text-sub);">※ 특성·유물 배지를 누르면 상세 효과가 표시됩니다. (단축키: 숫자 1~9 카드 / E 턴 종료)</div>
-      <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>보유 특성:</b> ${traitTags}</div>
-      <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>보유 유물:</b> ${relicTags}</div>
+      <div class="pile-summary-bar">
+        <span class="pile-stat-pill">🏰 ${floorText}</span>
+        <span class="pile-stat-pill">💥 누적 피격 ${hitCount}회</span>
+        <span class="pile-stat-pill">⌨️ 1~9 카드 · E 턴 종료</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><b>보유 특성:</b> ${traitTags}</div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><b>보유 유물:</b> ${relicTags}</div>
     `;
 
     const pileBtns = document.getElementById('menu-pile-buttons');
@@ -527,7 +541,7 @@ export const AppUI = {
     } else {
       const p = this.engine.player;
       pileBtns.innerHTML = `
-        <button style="flex:1;" onclick="AppUI.openPileViewer('DECK')">🃏 남은 덱 (${p.deck.length}장)</button>
+        <button style="flex:1;" onclick="AppUI.openPileViewer('DECK')">🃏 뽑을 카드 더미 (${p.deck.length}장)</button>
         <button style="flex:1;" onclick="AppUI.openPileViewer('GRAVE')">🪦 묘지 (${p.graveyard.length}장)</button>
       `;
     }
@@ -543,7 +557,6 @@ export const AppUI = {
     if (vnOverlay && !vnOverlay.classList.contains('hidden')) return;
     if (this.presentationQueue.length > 0) return;
 
-    // 카드가 선택된 상태에서 적을 클릭하면 즉시 그 카드를 발동!
     if (side === 'enemy' && this.selectedCardIdx !== null) {
       event.stopPropagation();
       this.executeSelectedCard();
@@ -559,67 +572,63 @@ export const AppUI = {
     const ent = side === 'player' ? this.engine.player : this.engine.enemy;
     if (!ent) return;
 
-    const renderGroup = (title, category, colorVar) => {
+    const renderGroup = (title, category, catKey) => {
       const list = ent.statuses.filter(s =>
         StatusDB[s.id]?.category === category && (s.stacks > 0 || s.id === 'CTX_REINTERPRET')
       );
-      if (list.length === 0) {
-        return `
-          <div style="margin-top:8px;">
-            <div style="font-size:11.5px; font-weight:bold; color:${colorVar}; margin-bottom:4px;">${title} (0)</div>
-            <div style="font-size:11px; color:var(--text-sub); padding-left:4px;">없음</div>
-          </div>
-        `;
-      }
-      const itemsHtml = list.map(s => {
+      if (list.length === 0) return '';
+      const cardsHtml = list.map(s => {
         const def = StatusDB[s.id];
-        const meta = StatusMeta[s.id] || { icon: '📌', desc: '설명 없음' };
-        const accBadge = s.accumulated > 0
-          ? ` <span style="color:var(--fx-yellow);">[누적: ${s.accumulated}]</span>`
-          : '';
-        return `
-          <div style="background:var(--bg-card); border-left:3px solid ${colorVar}; border-radius:6px; padding:7px 10px; margin-bottom:5px;">
-            <div style="font-weight:bold; color:${colorVar}; font-size:12px;">
-              ${meta.icon} ${def.name} ×${s.stacks}${accBadge}
-            </div>
-            <div style="font-size:11px; color:#b8c2e6; line-height:1.4; margin-top:2px;">${meta.desc}</div>
-          </div>
-        `;
+        const meta = StatusMeta[s.id] || { desc: '설명 없음' };
+        return renderCollectibleCardHtml({
+          category: catKey,
+          seedKey: s.id,
+          code: `×${s.stacks}`,
+          badge: s.accumulated > 0 ? `누적 ${s.accumulated}` : '',
+          title: def.name,
+          desc: meta.desc
+        });
       }).join('');
       return `
-        <div style="margin-top:8px;">
-          <div style="font-size:11.5px; font-weight:bold; color:${colorVar}; margin-bottom:4px;">${title} (${list.length})</div>
-          ${itemsHtml}
+        <div style="margin-top:12px;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--text-sub); margin-bottom:8px;">${title} (${list.length})</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">${cardsHtml}</div>
         </div>
       `;
     };
 
     const extraStat = side === 'player'
-      ? `<span>⚡ 활력: <b>${ent.energy} / ${ent.maxEnergy}</b></span>`
-      : (ent.tierDamageBonus > 0 ? `<span>⚔️ 티어 보너스: <b>+${ent.tierDamageBonus}</b></span>` : '');
+      ? `<span class="pile-stat-pill">⚡ 활력 ${ent.energy}/${ent.maxEnergy}</span>`
+      : (ent.tierDamageBonus > 0 ? `<span class="pile-stat-pill">⚔️ 티어 보너스 +${ent.tierDamageBonus}</span>` : '');
+
+    const groupsHtml =
+      renderGroup('✨ 의념', STATUS_CATEGORY.CONTEXT, 'CONTEXT') +
+      renderGroup('💠 버프', STATUS_CATEGORY.BUFF, 'BUFF') +
+      renderGroup('☠️ 디버프', STATUS_CATEGORY.DEBUFF, 'DEBUFF');
 
     const html = `
-      <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:12px; font-size:12.5px;">
-        <span>❤️ HP: <b style="color:var(--fx-red);">${ent.hp} / ${ent.maxHp}</b></span>
-        <span>🛡️ 방어막: <b style="color:var(--fx-blue);">${ent.armor}</b></span>
+      <div class="pile-summary-bar">
+        <span class="pile-stat-pill" style="color:var(--fx-red);">❤️ HP ${ent.hp} / ${ent.maxHp}</span>
+        <span class="pile-stat-pill" style="color:var(--fx-blue);">🛡️ 방어막 ${ent.armor}</span>
         ${extraStat}
       </div>
-      ${renderGroup('✨ 의념', STATUS_CATEGORY.CONTEXT, 'var(--fx-yellow)')}
-      ${renderGroup('💠 버프', STATUS_CATEGORY.BUFF, 'var(--fx-blue)')}
-      ${renderGroup('☠️ 디버프', STATUS_CATEGORY.DEBUFF, 'var(--fx-purple)')}
+      ${groupsHtml || '<div style="color:var(--text-sub); padding:16px 4px; text-align:center;">현재 적용된 의념·버프·디버프가 없습니다.</div>'}
     `;
 
     const label = side === 'player' ? `🛡️ ${ent.name} 상세 상태` : `👾 ${ent.name} 상세 상태`;
-    this.openInfo(label, html);
+    this.openInfo(label, html, { wide: true });
   },
 
+  /**
+   * 뽑을 카드 더미 / 묘지 / 마스터 덱을 실물 카드 갤러리 모달로 업그레이드 (css2.png 개선!)
+   */
   openPileViewer(pileType) {
     SFX.click();
     let cards = [];
     let title = '';
     if (pileType === 'MASTER') {
       title = `🃏 마스터 덱 (${RogueManager.state.deck.length}장)`;
-      cards = RogueManager.state.deck.map(cid => CardDB[cid]);
+      cards = RogueManager.state.deck.map(cid => CardDB[cid]).filter(Boolean).sort((a, b) => a.id.localeCompare(b.id));
     } else if (pileType === 'DECK') {
       title = `🃏 뽑을 카드 더미 (${this.engine.player.deck.length}장 · 순서 무작위)`;
       cards = [...this.engine.player.deck].sort((a, b) => a.id.localeCompare(b.id));
@@ -629,24 +638,41 @@ export const AppUI = {
     }
 
     if (cards.length === 0) {
-      this.openInfo(title, '<div style="color:var(--text-sub);">카드가 없습니다.</div>');
+      this.openInfo(title, '<div style="color:var(--text-sub); text-align:center; padding:24px;">카드가 없습니다.</div>');
       return;
     }
 
+    const atkCnt = cards.filter(c => c.type === 'ATTACK').length;
+    const magCnt = cards.filter(c => c.type !== 'ATTACK').length;
+    const avgCost = (cards.reduce((sum, c) => sum + (c.cost || 0), 0) / cards.length).toFixed(1);
     const lastGraveUid = this.engine.player.combatTrackers?.lastGraveyardCard?.uid;
-    const html = cards.map(c => {
+
+    const summaryHtml = `
+      <div class="pile-summary-bar">
+        <span class="pile-stat-pill">총 ${cards.length}장</span>
+        <span class="pile-stat-pill" style="color:var(--fx-red);">공격 ${atkCnt}</span>
+        <span class="pile-stat-pill" style="color:var(--fx-blue);">마법 ${magCnt}</span>
+        <span class="pile-stat-pill" style="color:var(--fx-yellow);">평균 코스트 ${avgCost}</span>
+      </div>
+    `;
+
+    const galleryHtml = cards.map(c => {
       const isLast = (pileType === 'GRAVE' && c.uid && c.uid === lastGraveUid);
       return `
-        <div style="background:var(--bg-card); border:1px solid ${isLast ? 'var(--fx-yellow)' : 'var(--border)'}; border-radius:6px; padding:8px 10px; margin-bottom:6px;">
-          <div style="font-weight:bold; color:var(--fx-yellow); font-size:12px;">
-            [${c.id}] ${c.name} (코스트 ${c.cost}) ${isLast ? '<span style="color:var(--fx-green);">[최근 묘지행 - 끼토산 대상]</span>' : ''}
-          </div>
-          <div style="font-size:11px; color:#b4bce0; margin-top:2px;">${c.desc}</div>
+        <div class="pile-card-item ${isLast ? 'is-last-grave' : ''}">
+          ${isLast ? '<span class="pile-last-badge">최근 묘지행 · 끼토산</span>' : ''}
+          ${renderGameCardHtml(c, {
+            effCost: c.cost,
+            effHits: c.hits || 0,
+            isPlayable: true,
+            footerLeft: `#${c.id}`,
+            footerRight: c.type
+          })}
         </div>
       `;
     }).join('');
 
-    this.openInfo(title, html);
+    this.openInfo(title, `${summaryHtml}<div class="pile-card-gallery">${galleryHtml}</div>`, { wide: true });
   },
 
   openCodex(defaultTab = 'CARD') {
@@ -655,6 +681,9 @@ export const AppUI = {
     this.renderCodex(defaultTab);
   },
 
+  /**
+   * 도감: 카드 + 버프/디버프/의념/특성/유물/개체 전 항목을 고유 SVG 카드 프레임으로 통일!
+   */
   renderCodex(tab) {
     ['CARD', 'BUFF', 'DEBUFF', 'SEEKER', 'TRAIT', 'RELIC', 'ENEMY', 'RULE'].forEach(t => {
       const btn = document.getElementById(`tab-codex-${t}`);
@@ -663,12 +692,14 @@ export const AppUI = {
 
     const listEl = document.getElementById('codex-list');
     const countEl = document.getElementById('codex-count-info');
-    listEl.dataset.layout = tab === 'CARD' ? 'cards-grid' : '';
+    listEl.dataset.layout = tab === 'CARD'
+      ? 'cards-grid'
+      : (tab === 'ENEMY' ? 'enemy-codex-grid' : (tab === 'RULE' ? '' : 'collectible-grid'));
     let html = '';
 
     if (tab === 'CARD') {
       const cards = Object.values(CardDB).sort((a, b) => a.id.localeCompare(b.id));
-      countEl.textContent = `전체 카드 도감 (${cards.length}종)`;
+      countEl.textContent = `전체 카드 도감 (${cards.length}종 · 고유 SVG 기하학 아이콘)`;
       html = cards.map(c => `
         <div class="reward-card-wrap">
           ${renderGameCardHtml(c, {
@@ -686,69 +717,78 @@ export const AppUI = {
       const statuses = Object.values(StatusDB)
         .filter(s => s.category === tab && !s.id.startsWith('CTX_'))
         .sort((a, b) => (a.code || '').localeCompare(b.code || ''));
-      countEl.textContent = `${isBuff ? '버프' : '디버프'} 목록 (${statuses.length}종)`;
+      countEl.textContent = `${isBuff ? '버프' : '디버프'} 카드 도감 (${statuses.length}종)`;
       html = statuses.map(s => {
-        const meta = StatusMeta[s.id] || { icon: '📌', desc: '설명 없음' };
-        const color = isBuff ? 'var(--fx-blue)' : 'var(--fx-purple)';
-        return `
-          <div class="codex-item" style="border-left: 3px solid ${color};">
-            <strong style="color:${color}; font-size:13px;">${meta.icon} [${s.code}] ${s.name}</strong>
-            <div style="font-size:11.5px; color:#b4bce0; line-height:1.4;">${meta.desc}</div>
-          </div>
-        `;
+        const meta = StatusMeta[s.id] || { desc: '설명 없음' };
+        return renderCollectibleCardHtml({
+          category: tab,
+          seedKey: s.id,
+          code: s.code || tab,
+          badge: isBuff ? 'BUFF' : 'DEBUFF',
+          title: s.name,
+          desc: meta.desc,
+          footerLeft: s.id
+        });
       }).join('');
 
     } else if (tab === 'SEEKER') {
       const seekers = Object.values(StatusDB).filter(s => s.id.startsWith('CTX_'));
-      countEl.textContent = `의념 목록 (${seekers.length}종)`;
+      countEl.textContent = `의념 카드 도감 (${seekers.length}종)`;
       html = seekers.map(s => {
-        const meta = StatusMeta[s.id] || { icon: '✨', desc: '설명 없음' };
-        return `
-          <div class="codex-item" style="border-left: 3px solid var(--fx-yellow);">
-            <strong style="color:var(--fx-yellow); font-size:13px;">${meta.icon} ${s.name}</strong>
-            <div style="font-size:11.5px; color:#b4bce0; line-height:1.4;">${meta.desc}</div>
-          </div>
-        `;
+        const meta = StatusMeta[s.id] || { desc: '설명 없음' };
+        return renderCollectibleCardHtml({
+          category: 'CONTEXT',
+          seedKey: s.id,
+          code: s.code || 'CTX',
+          badge: '의념',
+          title: s.name,
+          desc: meta.desc,
+          footerLeft: 'CONTEXT'
+        });
       }).join('');
 
     } else if (tab === 'TRAIT') {
       const traits = Object.values(TraitDB).sort((a, b) => a.id.localeCompare(b.id));
-      countEl.textContent = `특성 목록 (${traits.length}종)`;
-      html = traits.map(t => `
-        <div class="codex-item" style="border-left: 3px solid var(--fx-blue);">
-          <strong style="color:var(--fx-blue); font-size:13px;">🧬 [${t.id}] ${t.name}</strong>
-          <div style="font-size:11.5px; color:#b4bce0; line-height:1.4;">${t.desc}</div>
-        </div>
-      `).join('');
+      countEl.textContent = `특성 카드 도감 (${traits.length}종)`;
+      html = traits.map(t => renderCollectibleCardHtml({
+        category: 'TRAIT',
+        seedKey: `TRAIT_${t.id}`,
+        code: `TRAIT #${t.id}`,
+        badge: '고유 특성',
+        title: t.name,
+        desc: t.desc,
+        footerLeft: 'PASSIVE'
+      })).join('');
 
     } else if (tab === 'RELIC') {
       const relics = Object.values(RelicDB).sort((a, b) => a.id.localeCompare(b.id));
-      countEl.textContent = `유물 목록 (${relics.length}종)`;
-      html = relics.map(r => `
-        <div class="codex-item" style="border-left: 3px solid var(--fx-yellow);">
-          <strong style="color:var(--fx-yellow); font-size:13px;">🏺 [${r.id}] ${r.name}</strong>
-          <div style="font-size:11.5px; color:#b4bce0; line-height:1.4;">${r.desc}</div>
-        </div>
-      `).join('');
+      countEl.textContent = `유물 카드 도감 (${relics.length}종)`;
+      html = relics.map(r => renderCollectibleCardHtml({
+        category: 'RELIC',
+        seedKey: `RELIC_${r.id}`,
+        code: `RELIC #${r.id}`,
+        badge: '유물',
+        title: r.name,
+        desc: r.desc,
+        footerLeft: 'ARTIFACT'
+      })).join('');
 
     } else if (tab === 'ENEMY') {
       const enemies = Object.values(EnemyDB);
       countEl.textContent = `개체 도감 (${enemies.length}종)`;
       html = enemies.map(e => {
         const meta = EnemyMeta[e.id] || { type: '개체', desc: '정보 없음' };
-        const borderCol = e.isDreamBoss
-          ? 'var(--fx-yellow)'
-          : (e.isBoss ? 'var(--fx-red)' : (e.isElite ? 'var(--fx-purple)' : 'var(--border)'));
         const hpLabel = e.isDreamBoss ? `고정 HP ${e.maxHp}` : `기본 HP ${e.maxHp}`;
-        return `
-          <div class="codex-item" style="border-left: 3px solid ${borderCol};">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--text-main); font-size:13px;">👾 ${e.name}</strong>
-              <span style="font-size:10.5px; color:var(--fx-yellow); font-weight:bold;">${meta.type} · ${hpLabel}</span>
-            </div>
-            <div style="font-size:11.5px; color:#b4bce0; line-height:1.4; margin-top:2px;">${meta.desc}</div>
-          </div>
-        `;
+        const cat = e.isDreamBoss ? 'CONTEXT' : (e.isElite ? 'DEBUFF' : 'ENEMY');
+        return renderCollectibleCardHtml({
+          category: cat,
+          seedKey: e.id,
+          code: meta.type,
+          badge: hpLabel,
+          title: e.name,
+          desc: meta.desc,
+          footerLeft: e.isDreamBoss ? 'STARLIGHT' : (e.isBoss ? 'BOSS' : (e.isElite ? 'ELITE' : 'NORMAL'))
+        });
       }).join('');
 
     } else if (tab === 'RULE') {
@@ -847,7 +887,7 @@ export const AppUI = {
         <button class="list-btn" onclick="StorySequencer.startChapter('${ch.id}')">
           <div>
             <strong style="font-size:14.5px; color:#fff;">${ch.title}</strong>
-            <div style="font-size:11.5px; color:var(--text-sub); margin-top:3px;">스토리 튜토리얼 &amp; 전투 연출 에피소드</div>
+            <div style="font-size:11.5px; color:var(--text-sub); margin-top:3px;">카드 시너지 체험 &amp; 스토리 전투 에피소드</div>
           </div>
           <span style="color:${isCleared ? 'var(--fx-green)' : 'var(--accent)'}; font-size:11.5px; font-weight:800;">${isCleared ? '✓ CLEAR' : '▶ 진입'}</span>
         </button>
@@ -856,7 +896,7 @@ export const AppUI = {
 
     const storyDesc = document.getElementById('story-cta-desc');
     if (storyDesc) {
-      storyDesc.textContent = `클리어 진척도 ${clearCount} / ${StoryDB.length} · 토끼기사의 이야기 & 튜토리얼`;
+      storyDesc.textContent = `클리어 진척도 ${clearCount} / ${StoryDB.length} · 토끼기사의 이야기 & 4대 조합 시너지`;
     }
 
     RogueManager.loadFromSaveLedger();
@@ -884,7 +924,7 @@ export const AppUI = {
   },
 
   // ==========================================================================
-  // [C] Slay the Spire 스타일 상단 바 & 포털/카드 선택 화면
+  // [C] 선택 화면 (출발 보급 필터/트레이 · 갈림길 진행트랙 · 보상/캠프/호수 카드화)
   // ==========================================================================
   renderPassivesBarHtml(traitIds, relicIds) {
     const tHtml = (traitIds || []).map(tid => {
@@ -936,77 +976,331 @@ export const AppUI = {
     this.renderStageActors();
   },
 
+  setChoiceFilter(kind, value) {
+    SFX.click();
+    this.choiceFilter[kind] = value;
+    if (this.choiceContext) {
+      this._renderChoiceBody();
+    }
+  },
+
   setChoiceScreen(headerTitle, subtitle, items, options = {}) {
     document.getElementById('choice-header-title').textContent = headerTitle;
     document.getElementById('choice-subtitle').textContent = subtitle;
     this.renderChoiceTopBar();
+
+    this.choiceContext = { items, options };
+    if (!options.enableCardFilters) {
+      this.choiceFilter = { archetype: 'ALL', type: 'ALL' };
+    }
+
+    // 1) 갈림길 10층 단위 진행 트랙 표시
+    const trackEl = document.getElementById('choice-floor-track');
+    if (trackEl) {
+      if (options.layout === 'nodes' && !RogueManager.isDreamMode()) {
+        const stepInTier = ((RogueManager.state.floor - 1) % 10) + 1;
+        trackEl.classList.remove('hidden');
+        trackEl.innerHTML = Array.from({ length: 10 }, (_, idx) => {
+          const n = idx + 1;
+          const cls = [
+            'floor-step-dot',
+            n < stepInTier ? 'passed' : '',
+            n === stepInTier ? 'current' : '',
+            n === 10 ? 'boss-dot' : ''
+          ].filter(Boolean).join(' ');
+          return `<div class="${cls}" title="${n === 10 ? '보스 층' : `${n}단계`}"></div>`;
+        }).join('');
+      } else {
+        trackEl.classList.add('hidden');
+        trackEl.innerHTML = '';
+      }
+    }
+
+    // 2) 하단 분리 보조 액션 바 (건너뛰기 / 갈림길 복귀 등 중앙 배치 — css1.png 좌측 쏠림 해소!)
+    const footerEl = document.getElementById('choice-footer-bar');
+    if (footerEl) {
+      const actions = options.footerActions || [];
+      if (actions.length > 0) {
+        footerEl.classList.remove('hidden');
+        footerEl.innerHTML = '';
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.className = 'pill-btn';
+          btn.style.padding = '9px 22px';
+          btn.style.fontSize = '13px';
+          btn.textContent = act.title;
+          btn.onclick = () => {
+            SFX.click();
+            act.onClick();
+          };
+          footerEl.appendChild(btn);
+        });
+      } else {
+        footerEl.classList.add('hidden');
+        footerEl.innerHTML = '';
+      }
+    }
+
+    this._renderChoiceBody();
+  },
+
+  _renderChoiceBody() {
+    if (!this.choiceContext) return;
+    const { items, options } = this.choiceContext;
+
+    // 출발 보급 / 별빛 망토 조합별 필터 바 & 3슬롯 선택 트레이 (startcard.png 정리!)
+    const filterEl = document.getElementById('choice-filter-bar');
+    let visibleItems = items;
+    if (filterEl) {
+      if (options.enableCardFilters) {
+        const archetypes = [
+          { key: 'ALL', label: '전체' },
+          { key: 'DUMP', label: '토끼기사(덤핑)' },
+          { key: 'WITCH', label: '토끼마녀(상태이상)' },
+          { key: 'SNOW', label: '설산(방어·반격)' },
+          { key: 'STORM', label: '폭풍검(연타)' },
+          { key: 'GENERAL', label: '범용' }
+        ];
+        const types = [
+          { key: 'ALL', label: '전체 유형' },
+          { key: 'ATTACK', label: 'ATTACK' },
+          { key: 'MAGIC', label: 'MAGIC' }
+        ];
+
+        const archHtml = archetypes.map(a =>
+          `<button class="filter-chip ${this.choiceFilter.archetype === a.key ? 'active' : ''}" onclick="AppUI.setChoiceFilter('archetype', '${a.key}')">${a.label}</button>`
+        ).join('');
+        const typeHtml = types.map(t =>
+          `<button class="filter-chip ${this.choiceFilter.type === t.key ? 'active' : ''}" onclick="AppUI.setChoiceFilter('type', '${t.key}')">${t.label}</button>`
+        ).join('');
+
+        let trayHtml = '';
+        if (options.draftProgress) {
+          const { total, pickedNames } = options.draftProgress;
+          trayHtml = `<div class="draft-tray">${Array.from({ length: total }, (_, i) => {
+            const name = pickedNames[i];
+            return `<span class="draft-slot-pill ${name ? 'filled' : ''}">${name ? `✓ ${name}` : `${i + 1}번 빈 슬롯`}</span>`;
+          }).join('')}</div>`;
+        }
+
+        filterEl.classList.remove('hidden');
+        filterEl.innerHTML = `
+          <div class="filter-group">${archHtml}</div>
+          <div class="filter-group">${typeHtml}${trayHtml}</div>
+        `;
+
+        visibleItems = items.filter(it => {
+          if (it.kind !== 'CARD' || !it.cardData) return true;
+          const okArch = this.choiceFilter.archetype === 'ALL' || getCardArchetypeKey(it.cardData.id) === this.choiceFilter.archetype;
+          const okType = this.choiceFilter.type === 'ALL' || it.cardData.type === this.choiceFilter.type;
+          return okArch && okType;
+        });
+      } else {
+        filterEl.classList.add('hidden');
+        filterEl.innerHTML = '';
+      }
+    }
 
     const listEl = document.getElementById('choice-list');
     listEl.innerHTML = '';
     listEl.dataset.layout = options.layout || '';
 
     const nodeGlowMap = {
-      NORMAL: 'rgba(122, 162, 247, 0.28)',
-      ELITE: 'rgba(197, 155, 255, 0.34)',
-      CAMP: 'rgba(126, 231, 135, 0.3)',
-      LAKE: 'rgba(111, 212, 255, 0.32)',
-      BOSS: 'rgba(255, 107, 134, 0.38)',
-      DREAM_BOSS: 'rgba(242, 193, 107, 0.42)'
+      NORMAL: 'rgba(122, 162, 247, 0.34)',
+      ELITE: 'rgba(197, 155, 255, 0.42)',
+      CAMP: 'rgba(126, 231, 135, 0.34)',
+      LAKE: 'rgba(111, 212, 255, 0.38)',
+      BOSS: 'rgba(255, 107, 134, 0.45)',
+      DREAM_BOSS: 'rgba(242, 193, 107, 0.48)'
     };
 
-    items.forEach(item => {
-      let el;
+    // 캠프 / 호수 전용 상단 휴식 히어로 + 하단 제거 카드 그리드 분리
+    if (options.layout === 'sanctuary') {
+      const heroItems = visibleItems.filter(it => it.kind === 'SANCTUARY_HERO');
+      const gridItems = visibleItems.filter(it => it.kind !== 'SANCTUARY_HERO');
 
-      if (item.kind === 'PATH') {
-        el = document.createElement('div');
-        el.className = `node-portal-card ${item.disabled ? 'is-disabled' : ''}`;
-        el.style.borderColor = item.borderColor || 'var(--border)';
-        el.style.setProperty('--node-glow', nodeGlowMap[item.nodeType] || 'rgba(122,162,247,0.25)');
-        el.innerHTML = `
-          <div class="node-portal-badge" style="color:${item.borderColor || '#fff'};">${item.badge || ''}</div>
-          <div class="node-portal-icon">${item.icon || '⚔️'}</div>
-          <div class="node-portal-title" style="color:${item.borderColor || '#fff'};">${item.title}</div>
-          <div class="node-portal-desc">${item.desc}</div>
+      heroItems.forEach(item => {
+        const hero = document.createElement('div');
+        hero.className = 'sanctuary-hero-card';
+        hero.style.borderColor = item.borderColor || 'var(--fx-green)';
+        hero.innerHTML = `
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div class="node-portal-icon" style="width:58px; height:58px;">${getCategorySvgIcon(item.icon || 'CAMP', '', 32)}</div>
+            <div>
+              <div style="font-size:17px; font-weight:900; color:${item.borderColor || 'var(--fx-green)'};">${item.title}</div>
+              <div style="font-size:12.5px; color:var(--text-sub); margin-top:3px;">${item.desc}</div>
+            </div>
+          </div>
+          <span class="pill-btn active">선택 ▶</span>
         `;
-      } else if (item.kind === 'CARD' && item.cardData) {
-        el = document.createElement('div');
-        el.className = `reward-card-wrap ${item.disabled ? 'is-disabled' : ''}`;
-        el.innerHTML = renderGameCardHtml(item.cardData, {
-          effCost: item.cardData.cost,
-          effHits: item.cardData.hits || 0,
-          isPlayable: !item.disabled,
-          footerLeft: `#${item.cardData.id}`,
-          footerRight: `보유 ${item.copies ?? 0}/3`
-        });
-      } else if (item.kind === 'RELIC' || item.kind === 'TRAIT') {
-        el = document.createElement('div');
-        el.className = `showcase-item-card ${item.disabled ? 'is-disabled' : ''}`;
-        el.style.borderColor = item.borderColor || 'var(--border)';
-        el.innerHTML = `
-          <div class="node-portal-badge" style="color:${item.borderColor || '#fff'};">${item.badge || ''}</div>
-          <div class="node-portal-icon">${item.icon || '✨'}</div>
-          <div class="node-portal-title" style="color:${item.borderColor || '#fff'};">${item.title}</div>
-          <div class="node-portal-desc">${item.desc}</div>
-        `;
-      } else {
-        el = document.createElement('div');
-        const isSkip = options.layout === 'cards-showcase' || options.layout === 'showcase';
-        el.className = `list-btn choice-card ${item.disabled ? 'is-disabled' : ''} ${isSkip ? 'skip-choice-btn' : ''}`;
-        el.style.borderColor = item.borderColor || 'var(--border)';
-        el.innerHTML = `
-          <strong style="color:${item.borderColor || 'var(--text-main)'}; font-size:13.5px;">${item.title}</strong>
-          <span style="font-size:11.5px; color:var(--text-sub); line-height:1.35;">${item.desc}</span>
-        `;
+        hero.onclick = (e) => { SFX.click(); item.onClick(e, hero); };
+        listEl.appendChild(hero);
+      });
+
+      if (options.sectionLabel) {
+        const label = document.createElement('div');
+        label.className = 'sanctuary-section-label';
+        label.textContent = options.sectionLabel;
+        listEl.appendChild(label);
       }
 
-      if (!item.disabled && item.onClick) {
-        el.onclick = (e) => {
-          SFX.click();
-          item.onClick(e, el);
-        };
-      }
-      listEl.appendChild(el);
+      const grid = document.createElement('div');
+      grid.className = 'sanctuary-grid';
+      gridItems.forEach(item => grid.appendChild(this._createChoiceItemEl(item, nodeGlowMap)));
+      listEl.appendChild(grid);
+      return;
+    }
+
+    visibleItems.forEach(item => {
+      listEl.appendChild(this._createChoiceItemEl(item, nodeGlowMap));
     });
+  },
+
+  _createChoiceItemEl(item, nodeGlowMap) {
+    let el;
+
+    if (item.kind === 'PATH') {
+      el = document.createElement('div');
+      el.className = `node-portal-card ${item.disabled ? 'is-disabled' : ''}`;
+      el.style.borderColor = item.borderColor || 'var(--border)';
+      el.style.setProperty('--node-glow', nodeGlowMap[item.nodeType] || 'rgba(122,162,247,0.3)');
+      el.innerHTML = `
+        <div class="node-portal-badge" style="color:${item.borderColor || '#fff'};">${item.badge || ''}</div>
+        <div class="node-portal-icon">${getCategorySvgIcon(item.nodeType || 'NORMAL', '', 38)}</div>
+        <div class="node-portal-title" style="color:${item.borderColor || '#fff'};">${item.title}</div>
+        <div class="node-portal-desc">${item.desc}</div>
+      `;
+    } else if (item.kind === 'CARD' && item.cardData) {
+      el = document.createElement('div');
+      el.className = `reward-card-wrap ${item.disabled ? 'is-disabled' : ''}`;
+      el.innerHTML = renderGameCardHtml(item.cardData, {
+        effCost: item.cardData.cost,
+        effHits: item.cardData.hits || 0,
+        isPlayable: !item.disabled,
+        footerLeft: item.removeMode ? '클릭 시 제거' : `#${item.cardData.id}`,
+        footerRight: item.removeMode ? `#${item.cardData.id}` : `보유 ${item.copies ?? 0}/3`
+      });
+    } else if (item.kind === 'RELIC' || item.kind === 'TRAIT') {
+      el = document.createElement('div');
+      el.innerHTML = renderCollectibleCardHtml({
+        category: item.kind,
+        seedKey: `${item.kind}_${item.id || item.title}`,
+        code: item.badge || item.kind,
+        badge: item.kind === 'RELIC' ? '유물' : '특성',
+        title: item.title,
+        desc: item.desc,
+        footerLeft: '클릭하여 선택',
+        extraClass: item.disabled ? '' : 'clickable'
+      });
+      el = el.firstElementChild;
+    } else {
+      el = document.createElement('div');
+      el.className = `list-btn choice-card ${item.disabled ? 'is-disabled' : ''}`;
+      el.style.borderColor = item.borderColor || 'var(--border)';
+      el.innerHTML = `
+        <strong style="color:${item.borderColor || 'var(--text-main)'}; font-size:13.5px;">${item.title}</strong>
+        <span style="font-size:11.5px; color:var(--text-sub); line-height:1.35;">${item.desc}</span>
+      `;
+    }
+
+    if (!item.disabled && item.onClick) {
+      el.onclick = (e) => {
+        SFX.click();
+        item.onClick(e, el);
+      };
+    }
+    return el;
+  },
+
+  resetVnCast(scenePreset = {}) {
+    this.vnSceneState = {
+      defaultCounterpart: scenePreset.defaultCounterpart || null,
+      revealPattern: scenePreset.revealPattern || null,
+      rightSpeaker: null
+    };
+
+    const locEl = document.getElementById('vn-location-badge');
+    if (locEl) {
+      locEl.textContent = `📍 ${scenePreset.locationLabel || '토끼굴'}`;
+    }
+
+    const leftVis = getCharacterVisual('토끼기사 스탠딩', 'player');
+    const leftImg = document.getElementById('vn-img-left');
+    const leftSlot = document.getElementById('vn-char-left');
+    const rightImg = document.getElementById('vn-img-right');
+    const rightSlot = document.getElementById('vn-char-right');
+    const castLayer = document.getElementById('vn-cast-layer');
+
+    if (leftImg && leftVis.src) {
+      leftImg.src = leftVis.src;
+      leftImg.alt = '토끼기사';
+    }
+    if (leftSlot) {
+      leftSlot.className = 'vn-char-slot left is-neutral';
+    }
+    if (rightImg) {
+      rightImg.removeAttribute('src');
+      rightImg.alt = '';
+    }
+    if (rightSlot) {
+      rightSlot.className = 'vn-char-slot right is-hidden';
+    }
+    if (castLayer) {
+      castLayer.classList.add('solo-cast');
+    }
+  },
+
+  updateVnCastForSpeaker(speaker, text = '') {
+    const leftSlot = document.getElementById('vn-char-left');
+    const rightSlot = document.getElementById('vn-char-right');
+    const rightImg = document.getElementById('vn-img-right');
+    const castLayer = document.getElementById('vn-cast-layer');
+    if (!leftSlot || !rightSlot || !rightImg || !castLayer) return;
+
+    const state = this.vnSceneState || { defaultCounterpart: null, revealPattern: null, rightSpeaker: null };
+    const isProtagonist = speaker === '토끼기사';
+    const speakerVis = (!isProtagonist && speaker) ? getCharacterVisual(speaker, 'enemy') : null;
+    const isNamedCounterpart = Boolean(speakerVis && speakerVis.src);
+
+    // 대사 화자가 별도 등장인물이면 우측 상반신 슬롯에 즉시 등장·교체
+    if (isNamedCounterpart) {
+      const changed = state.rightSpeaker !== speaker;
+      state.rightSpeaker = speaker;
+      if (changed) {
+        rightImg.src = speakerVis.src;
+        rightImg.alt = speaker;
+        rightSlot.classList.remove('char-enter');
+        void rightSlot.offsetWidth;
+        rightSlot.classList.add('char-enter');
+      }
+      castLayer.classList.remove('solo-cast');
+      leftSlot.className = 'vn-char-slot left is-dimmed';
+      rightSlot.className = `vn-char-slot right is-speaking${changed ? ' char-enter' : ''}`;
+      return;
+    }
+
+    // 나레이션 중에 챕터 상대 캐릭터가 언급되면 우측에 자연스럽게 등장시킴
+    if (!isProtagonist && !state.rightSpeaker && state.defaultCounterpart && state.revealPattern && state.revealPattern.test(text || '')) {
+      const defVis = getCharacterVisual(state.defaultCounterpart, 'enemy');
+      if (defVis && defVis.src) {
+        state.rightSpeaker = state.defaultCounterpart;
+        rightImg.src = defVis.src;
+        rightImg.alt = state.defaultCounterpart;
+        castLayer.classList.remove('solo-cast');
+        rightSlot.className = 'vn-char-slot right is-neutral char-enter';
+      }
+    }
+
+    const hasRight = Boolean(state.rightSpeaker);
+    castLayer.classList.toggle('solo-cast', !hasRight);
+
+    if (isProtagonist) {
+      leftSlot.className = 'vn-char-slot left is-speaking';
+      rightSlot.className = hasRight ? 'vn-char-slot right is-dimmed' : 'vn-char-slot right is-hidden';
+    } else {
+      leftSlot.className = 'vn-char-slot left is-neutral';
+      rightSlot.className = hasRight ? 'vn-char-slot right is-neutral' : 'vn-char-slot right is-hidden';
+    }
   },
 
   showStoryText(speaker, text, inCombat) {
@@ -1016,7 +1310,12 @@ export const AppUI = {
       document.getElementById('combat-vn-speaker').textContent = speaker;
       document.getElementById('combat-vn-text').textContent = text;
     } else {
-      document.getElementById('vn-speaker').textContent = speaker;
+      this.updateVnCastForSpeaker(speaker, text);
+      const spEl = document.getElementById('vn-speaker');
+      spEl.textContent = speaker;
+      spEl.dataset.role = speaker === '토끼기사'
+        ? 'hero'
+        : ((speaker === '나레이션' || speaker === '내면의 결단' || speaker === '시스템') ? 'narrator' : 'guest');
       document.getElementById('vn-text').textContent = text;
       document.getElementById('vn-choices').classList.add('hidden');
       document.getElementById('vn-next-hint').classList.remove('hidden');
@@ -1028,7 +1327,10 @@ export const AppUI = {
   },
 
   showStoryChoices(speaker, text, options, onSelect) {
-    document.getElementById('vn-speaker').textContent = speaker;
+    this.updateVnCastForSpeaker(speaker, text);
+    const spEl = document.getElementById('vn-speaker');
+    spEl.textContent = speaker;
+    spEl.dataset.role = 'narrator';
     document.getElementById('vn-text').textContent = text;
     document.getElementById('vn-next-hint').classList.add('hidden');
     const choicesEl = document.getElementById('vn-choices');
@@ -1047,8 +1349,33 @@ export const AppUI = {
   },
 
   // ==========================================================================
-  // [D] 자동 템포 전투 연출 큐 (클릭 노가다 제거 + 시네마틱 스킬 토스트 + 1x/2x)
+  // [D] 타이포그래피·기울어진 도형·SFX 컷인 & 자동 템포 연출 큐
   // ==========================================================================
+  triggerCutIn({ eyebrow = 'SIGNATURE ART', title = '', tone = 'gold', accent = '#f2c16b', bg = 'rgba(18, 22, 42, 0.94)', glow = 'rgba(242, 193, 107, 0.5)' }) {
+    const layer = document.getElementById('combat-cutin-layer');
+    const eyeEl = document.getElementById('cutin-eyebrow');
+    const titleEl = document.getElementById('cutin-title');
+    if (!layer || !titleEl || !title) return;
+
+    const durSec = this.battleSpeed === 2 ? 0.48 : 0.78;
+    layer.style.setProperty('--cutin-accent', accent);
+    layer.style.setProperty('--cutin-bg', bg);
+    layer.style.setProperty('--cutin-glow', glow);
+    layer.style.setProperty('--cutin-dur', `${durSec}s`);
+    if (eyeEl) eyeEl.textContent = eyebrow;
+    titleEl.textContent = title;
+
+    layer.classList.remove('active');
+    void layer.offsetWidth;
+    layer.classList.add('active');
+    SFX.cutIn(tone);
+
+    if (this.cutinTimer) clearTimeout(this.cutinTimer);
+    this.cutinTimer = setTimeout(() => {
+      layer.classList.remove('active');
+    }, Math.round(durSec * 1000) + 40);
+  },
+
   captureStateSnapshot() {
     const cloneActor = (ent) => ({
       name: ent.name,
@@ -1185,7 +1512,6 @@ export const AppUI = {
     this.appendDomLog(step.msg, step.cls);
     this.showActionBanner(step.msg, step.cls);
 
-    // 턴 조명 동기화
     if (step.snapshot) {
       CombatEvents.emit('stage:turnChange', {
         side: step.snapshot.isEnemyTurn ? 'enemy' : 'player',
@@ -1193,8 +1519,20 @@ export const AppUI = {
       });
     }
 
-    // 5색 시각 연출 + Three.js FX + SFX
-    step.fxList.forEach(fx => this.triggerFX(fx.boxId, fx.fxClass));
+    // 보스 필살기 / 2막 페이즈 전환 컷인 자동 트리거
+    if (/2막:|강림:천벌|천하인|최종증명|대통합|세레나데/.test(step.msg)) {
+      const m = step.msg.match(/['\[]([^'\]]+)['\]]/);
+      this.triggerCutIn({
+        eyebrow: 'BOSS OVERDRIVE // WARNING',
+        title: m ? m[1] : '페이즈 전환',
+        tone: 'crimson',
+        accent: '#ff6b86',
+        bg: 'rgba(46, 12, 22, 0.96)',
+        glow: 'rgba(255, 107, 134, 0.65)'
+      });
+    }
+
+    step.fxList.forEach(fx => this.triggerFX(fx.boxId, fx.fxClass, fx.meta || {}));
     if (step.floatingTextList) {
       step.floatingTextList.forEach(ft => this.createFloatingText(ft.boxId, ft.text, ft.colorClass));
     }
@@ -1238,7 +1576,7 @@ export const AppUI = {
   },
 
   // ==========================================================================
-  // [E] Slay the Spire 카드 드래그 앤 드롭 & 타겟팅 화살표
+  // [E] 카드 드래그 앤 드롭 & 타겟팅 화살표 (레거시 사각 테두리 제거)
   // ==========================================================================
   _canInteractWithHand() {
     if (this.presentationQueue.length > 0) return false;
@@ -1296,7 +1634,6 @@ export const AppUI = {
 
     if (!ds.isDragging) return;
 
-    // 카드를 포인터 방향으로 자연스럽게 끌고 올라오며 타겟팅 베지어 화살표 표시 (가상 비율 스케일 보정)
     ds.cardEl.style.transform = `translate(${dx * 0.45}px, ${Math.min(-24, dy * 0.65)}px) rotate(${Math.max(-14, Math.min(14, dx * 0.04))}deg) scale(1.12)`;
 
     const appRect = document.getElementById('screen-combat').getBoundingClientRect();
@@ -1320,10 +1657,7 @@ export const AppUI = {
 
     const dockRect = document.querySelector('.combat-bottom-dock')?.getBoundingClientRect();
     const readyToCast = dockRect ? (e.clientY < dockRect.top - 10) : (dy < -75);
-    const enemySlot = document.getElementById('arena-actor-enemy');
-    if (enemySlot) {
-      enemySlot.classList.toggle('drop-target-active', readyToCast && ds.cardType === 'ATTACK');
-    }
+    CombatEvents.emit('stage:targetHighlight', { active: readyToCast && ds.cardType === 'ATTACK' });
   },
 
   _onHandPointerUp(e) {
@@ -1346,7 +1680,6 @@ export const AppUI = {
         this.renderStageActors();
       }
     } else {
-      // 짧은 클릭/탭: 첫 탭은 선택, 이미 선택된 카드 재탭 시 즉시 발동!
       this.selectCard(idx, true);
     }
   },
@@ -1357,33 +1690,40 @@ export const AppUI = {
     }
     this.dragState = null;
     document.getElementById('combat-target-svg')?.classList.add('hidden');
-    document.getElementById('arena-actor-enemy')?.classList.remove('drop-target-active');
+    CombatEvents.emit('stage:targetHighlight', { active: false });
   },
 
   // ==========================================================================
-  // [F] 시각 연출 · 카드 실행 · 전투 HUD 렌더링
+  // [F] 정밀 시각 연출 (레거시 사각 테두리 제거 + 규칙별 맞춤 SFX/3D 이벤트)
   // ==========================================================================
-  triggerFX(targetId, fxClass) {
+  triggerFX(targetId, fxClass, meta = {}) {
     const side = targetId === 'box-player' ? 'player' : 'enemy';
-    CombatEvents.emit('stage:fx', { side, fxClass });
+    const kind = meta.kind || '';
 
-    if (fxClass === 'fx-red') SFX.hit();
+    CombatEvents.emit('stage:fx', { side, fxClass, meta });
+
+    // 규칙 문맥에 맞는 정확한 효과음 재생
+    if (kind === 'BLOCKED') SFX.blockDeflect();
+    else if (kind === 'COUNTER') SFX.counter();
+    else if (kind === 'SELF_HARM') SFX.selfHarm();
+    else if (kind === 'STATUS_DOT' || kind === 'HP_LOSS') SFX.statusDot();
+    else if (fxClass === 'fx-red') SFX.hit();
     else if (fxClass === 'fx-blue') SFX.shield();
     else if (fxClass === 'fx-green') SFX.heal();
     else if (fxClass === 'fx-purple') SFX.debuff();
     else if (fxClass === 'fx-yellow') SFX.energy();
 
-    const targets = [
-      document.getElementById(targetId),
-      document.getElementById(side === 'player' ? 'arena-actor-player' : 'arena-actor-enemy')
-    ].filter(Boolean);
-
-    targets.forEach(el => {
-      el.classList.remove('fx-red', 'fx-green', 'fx-purple', 'fx-blue', 'fx-yellow');
-      void el.offsetWidth;
-      el.classList.add(fxClass);
-      setTimeout(() => el.classList.remove(fxClass), 380);
-    });
+    // 레거시 초상화 사각 테두리 발광(.fx-*) 제거!
+    // 실제 HP 피해일 때만 하단 HP 플레이트에 짧은 미세 진동(.plate-shake) 적용
+    if (fxClass === 'fx-red' && kind !== 'BLOCKED' && kind !== 'MISS') {
+      const plate = document.getElementById(targetId);
+      if (plate) {
+        plate.classList.remove('plate-shake');
+        void plate.offsetWidth;
+        plate.classList.add('plate-shake');
+        setTimeout(() => plate.classList.remove('plate-shake'), 280);
+      }
+    }
   },
 
   createFloatingText(boxId, text, colorClass) {
@@ -1426,7 +1766,6 @@ export const AppUI = {
     box.appendChild(div);
   },
 
-  // 카드 선택 (이미 선택된 카드를 다시 누르면 즉시 발동!)
   selectCard(idx, allowQuickCast = false) {
     if (this.presentationQueue.length > 0) {
       this.advanceLogStep();
@@ -1452,7 +1791,12 @@ export const AppUI = {
     this.selectedCardIdx = null;
     const played = this.engine.playCardFromHand(idx);
     if (played && card) {
-      SFX.cardPlay(card.type);
+      const cutinMeta = CARD_CUTIN_META[card.id];
+      if (cutinMeta) {
+        this.triggerCutIn({ ...cutinMeta, title: card.name });
+      } else {
+        SFX.cardPlay(card.type);
+      }
       CombatEvents.emit('stage:cardPlay', { cardId: card.id, cardType: card.type, cardName: card.name });
     } else {
       SFX.error();
@@ -1505,7 +1849,6 @@ export const AppUI = {
       }).join('');
     };
 
-    // 1. 상단 탑바 (턴 페이즈 + 층수 + 인라인 유물/특성 + 스킵 버튼)
     const turnPill = document.getElementById('combat-turn-pill');
     if (turnPill) {
       const isEnemyPhase = Boolean(state.isEnemyTurn);
@@ -1531,7 +1874,6 @@ export const AppUI = {
       skipBtn.classList.toggle('hidden', this.presentationQueue.length <= 1);
     }
 
-    // 2. 좌측 플레이어 2D 폴백 스프라이트 & 밀착형 전투 플레이트 (지연 잔상 HP바)
     this.applyCharacterVisualToEl(document.getElementById('sprite-player'), p.name, 'player', '[내 도트]');
     document.getElementById('player-name-label').textContent = p.name;
     const pPct = p.maxHp > 0 ? Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)) : 0;
@@ -1548,7 +1890,6 @@ export const AppUI = {
       pArmorBadge.textContent = `🛡️ ${p.armor}`;
     }
 
-    // 3. 우측 적 2D 폴백 스프라이트 & 밀착형 전투 플레이트 + 머리 위 인텐트 배지
     this.applyCharacterVisualToEl(document.getElementById('sprite-enemy'), e.name, 'enemy', '[적 도트]');
     document.getElementById('enemy-name-label').textContent = e.name;
     const ePct = e.maxHp > 0 ? Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100)) : 0;
@@ -1589,7 +1930,6 @@ export const AppUI = {
       }
     }
 
-    // 4. Three.js 무대 상태 동기화
     CombatEvents.emit('stage:sync', {
       turn: state.turn,
       combatEnded: state.combatEnded,
@@ -1597,7 +1937,6 @@ export const AppUI = {
       enemy: e
     });
 
-    // 5. 좌하단 활력 오브 & 덱/묘지 카운트 위젯
     const orbEl = document.getElementById('player-energy-orb');
     if (orbEl) orbEl.classList.toggle('empty', p.energy <= 0);
     const orbNum = document.getElementById('player-energy-num');
@@ -1614,7 +1953,6 @@ export const AppUI = {
     const graveBadge = document.getElementById('grave-count-badge');
     if (graveBadge) graveBadge.textContent = String(p.graveCount);
 
-    // 6. 손패 부채꼴(Fan-Arc) 실물 카드 렌더링 & 턴 종료 추천 펄스 계산
     const canInteract = this._canInteractWithHand();
     if (this.selectedCardIdx !== null && !p.hand[this.selectedCardIdx]) {
       this.selectedCardIdx = null;
@@ -1642,7 +1980,6 @@ export const AppUI = {
         ? `${baseDesc} <strong style="color:var(--fx-yellow);">[예상 ${p.hitTakenCount * revMult}딜]</strong>`
         : baseDesc;
 
-      // 부채꼴 곡선 계산 (중앙은 높고 수평, 양 끝으로 갈수록 살짝 기울어짐 — 카드 수 증가 시 자동 겹침 압축)
       const mid = (total - 1) / 2;
       const offset = idx - mid;
       const angle = total <= 1 ? 0 : offset * Math.min(3.6, 16 / total);
@@ -1665,7 +2002,6 @@ export const AppUI = {
       });
     }).join('');
 
-    // 7. 우하단 턴 종료 버튼 (쓸 수 있는 카드가 없으면 황금빛 추천 펄스!) & 선택 카드 보조 실행 버튼
     const endTurnBtn = document.getElementById('btn-end-turn');
     endTurnBtn.disabled = isQueueLocked || (this.mode !== 'ROGUE_COMBAT' || state.combatEnded);
     endTurnBtn.classList.toggle('recommend-end', !endTurnBtn.disabled && playableCount === 0);

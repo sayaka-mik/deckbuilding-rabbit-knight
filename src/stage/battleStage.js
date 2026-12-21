@@ -5,9 +5,11 @@ import { EffectVisualsManager } from './effectVisuals.js';
 
 /**
  * ============================================================================
- * BattleStage (Three.js 자연 필드 + 컨셉 카드/의념/상태이상 연출 통합 렌더러)
- * - 적별로 자연 3D 필드(들판·황야·호수가·설산·마탑·성소·성좌)를 동적 생성
- * - 의념:폭풍우(비+번개), 안개얼음성채(빙벽), 도깨비바늘/바바야가/기사도/성광 등 실시간 반영
+ * BattleStage (Three.js 접지 빌보드 캐릭터 + 랜덤 공전 3D 월드 + 규칙 정밀 연출)
+ * - 캐릭터를 둥둥 띄우지 않고 발바닥을 정확히 지면(GROUND_Y)에 접지 고정!
+ * - Y축 원통형 빌보드로 카메라가 공전해도 캐릭터가 3D 세상 속에서 항상 정면을 바라봄
+ * - 배경/카메라가 랜덤하고 부드럽게 공전·이동하여 살아있는 3D 공간감 구현
+ * - 공격 / 반격 / 자해 / 상태이상 도트 / 방어 차단 / 빗나감 연출을 규칙대로 엄격 분리
  * ============================================================================
  */
 const FX_COLOR_MAP = {
@@ -17,6 +19,8 @@ const FX_COLOR_MAP = {
   'fx-purple': 0xc59bff,
   'fx-yellow': 0xf2c16b
 };
+
+const GROUND_Y = -0.11; // 자연 필드 중앙 결투 공터 지면 높이
 
 export class BattleStage {
   constructor({ events }) {
@@ -42,13 +46,25 @@ export class BattleStage {
     this.particleMat = null;
     this.actors = { player: null, enemy: null };
     this.effectVisuals = null;
+    this.targetReticle = null;
+    this.targetHighlightActive = false;
     this.bursts = [];
     this.vfxRings = [];
     this.textureCache = new Map();
     this.glowTexture = null;
 
-    this.baseCamPos = { x: 0, y: 2.35, z: 8.9 };
-    this.baseCamLookY = 0.85;
+    // 유기적 랜덤 카메라 공전(Orbit) & 동적 연출 상태
+    this.baseCamRadius = 8.9;
+    this.baseCamLookY = 1.02;
+    this.orbit = {
+      azimuth: 0,
+      targetAzimuth: 0.08,
+      elevation: 2.32,
+      targetElevation: 2.42,
+      radiusOffset: 0,
+      targetRadiusOffset: 0,
+      retargetTimer: 4.5
+    };
     this.pointer = { x: 0, y: 0, smoothX: 0, smoothY: 0 };
     this.shakeIntensity = 0;
     this.cameraDollyOffset = 0;
@@ -104,11 +120,14 @@ export class BattleStage {
         this.pendingSyncData = data;
         if (this.isReady) this._handleStageSync(data);
       }),
-      this.events.on('stage:fx', ({ side, fxClass }) => {
-        if (this.isReady) this.triggerFx(side, fxClass);
+      this.events.on('stage:fx', ({ side, fxClass, meta }) => {
+        if (this.isReady) this.triggerFx(side, fxClass, meta || {});
       }),
       this.events.on('stage:cardPlay', ({ cardId, cardType }) => {
         if (this.isReady) this._handleCardPlay(cardId, cardType);
+      }),
+      this.events.on('stage:targetHighlight', ({ active }) => {
+        this.targetHighlightActive = Boolean(active);
       }),
       this.events.on('stage:turnChange', ({ side }) => {
         this.isEnemyTurn = side === 'enemy';
@@ -156,6 +175,21 @@ export class BattleStage {
 
     this.actors.player = this._createActorRig('player', -2.35);
     this.actors.enemy = this._createActorRig('enemy', 2.35);
+
+    // 카드 드래그 타겟팅 시 적 발밑에 은은하게 점등되는 3D 바닥 조준 링 (레거시 사각 박스 대체)
+    const retMat = new THREE.MeshBasicMaterial({
+      color: 0xff6b86,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    this.targetReticle = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.48, 32), retMat);
+    this.targetReticle.rotation.x = -Math.PI / 2;
+    this.targetReticle.position.y = 0.03;
+    this.actors.enemy.root.add(this.targetReticle);
+
     this.effectVisuals = new EffectVisualsManager(THREE, this.scene, this.lights, this.actors);
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -236,22 +270,27 @@ export class BattleStage {
     this.scene.add(this.fieldHandle.group);
   }
 
+  /**
+   * 발이 정확히 지면(GROUND_Y)에 닿아있는 접지 빌보드 캐릭터 리그 생성
+   */
   _createActorRig(side, baseX) {
     const THREE = this.THREE;
     const root = new THREE.Group();
-    root.position.set(baseX, 0.22, 0.25);
+    root.position.set(baseX, GROUND_Y, 0.22);
 
+    // 발밑 밀착 접지 그림자 (항상 지면 바로 위에 붙음)
     const shadowMat = new THREE.MeshBasicMaterial({
       color: 0x000000,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.48,
       depthWrite: false
     });
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.12, 28), shadowMat);
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -0.31;
+    shadow.position.y = 0.01;
     root.add(shadow);
 
+    // 방어도 보유 시 바닥에 감도는 푸른 방어막 오라 링
     const shieldMat = new THREE.MeshBasicMaterial({
       color: 0x6fd4ff,
       transparent: true,
@@ -262,11 +301,12 @@ export class BattleStage {
     });
     const shieldRing = new THREE.Mesh(new THREE.RingGeometry(1.16, 1.38, 32), shieldMat);
     shieldRing.rotation.x = -Math.PI / 2;
-    shieldRing.position.y = -0.29;
+    shieldRing.position.y = 0.025;
     root.add(shieldRing);
 
+    // 하단 발바닥 피벗(y=0)이 지면에 정확히 고정된 3D 빌보드 평면
     const spriteGeo = new THREE.PlaneGeometry(1, 1);
-    spriteGeo.translate(0, 0.5, 0);
+    spriteGeo.translate(0, 0.5, 0); // 바닥 중앙이 y=0!
     const spriteMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -275,7 +315,7 @@ export class BattleStage {
       side: THREE.DoubleSide
     });
     const spriteMesh = new THREE.Mesh(spriteGeo, spriteMat);
-    spriteMesh.position.y = -0.28;
+    spriteMesh.position.y = 0.01; // 발이 지면에 딱 닿아있음!
     root.add(spriteMesh);
 
     this.scene.add(root);
@@ -292,14 +332,17 @@ export class BattleStage {
       currentName: null,
       visual: null,
       baseScale: { x: 2.85, y: 2.85 },
+      computedScale: { x: 2.05, y: 2.85 },
       offset: { x: 0, y: 0 },
       hasArmor: false,
       isDead: false,
       lungeTimer: 0,
       hitTimer: 0,
+      flinchTimer: 0,
+      evadeTimer: 0,
       tintTimer: 0,
       tintColor: new THREE.Color(0xffffff),
-      bobPhase: side === 'player' ? 0 : Math.PI * 0.8
+      breathPhase: side === 'player' ? 0 : Math.PI * 0.75
     };
   }
 
@@ -319,10 +362,12 @@ export class BattleStage {
     const applyScale = (aspect = 0.72) => {
       const signX = visual.flipX ? -1 : 1;
       const clampedAspect = Math.max(0.55, Math.min(1.15, aspect));
-      const w = rig.baseScale.x * clampedAspect;
+      const w = rig.baseScale.x * clampedAspect * signX;
       const h = rig.baseScale.y;
-      rig.spriteMesh.scale.set(w * signX, h, 1);
-      rig.spriteMesh.position.set(rig.offset.x, -0.28 + rig.offset.y, 0);
+      rig.computedScale = { x: w, y: h };
+      rig.spriteMesh.scale.set(w, h, 1);
+      // 발을 땅에 닿게 유지 (y = 0.01 고정, 둥둥 뜨지 않음!)
+      rig.spriteMesh.position.set(rig.offset.x, 0.01, 0);
     };
 
     if (!visual.src) {
@@ -413,6 +458,7 @@ export class BattleStage {
     this.cameraDollyOffset = 2.0;
     this.cameraPunchZ = 0;
     this.cameraBiasX = 0;
+    this._pickNextRandomOrbitTarget();
     this._setVisible(true);
     this._onResize();
   }
@@ -435,14 +481,9 @@ export class BattleStage {
   }
 
   _handleCardPlay(cardId, cardType) {
-    const player = this.actors.player;
-    if (!player) return;
-    if (cardType === 'ATTACK') {
-      player.lungeTimer = 0.28;
-      this._spawnSlashArc('enemy', 0xffb870);
-    } else {
-      this._spawnMagicHalo('player', 0x6fd4ff, 'rise');
-      this._spawnBurst('player', 0x6fd4ff, 'rise', 16);
+    // 자해/쌍방 마법 카드는 돌진 모션 금지 — 오직 적을 향한 직접 공격 카드만 가벼운 전진 준비
+    if (cardType === 'ATTACK' && this.actors.player) {
+      this.actors.player.lungeTimer = 0.24;
     }
     if (this.effectVisuals) {
       this.effectVisuals.triggerCardConceptVfx(cardId, cardType);
@@ -459,36 +500,107 @@ export class BattleStage {
     }
   }
 
-  triggerFx(side, fxClass) {
+  /**
+   * 게임 규칙 문맥(meta.kind)에 따라 정확히 분기되는 3D 연출
+   * - ATTACK_STRIKE: 공격자만 돌진 + 참격 + 피격 반동
+   * - COUNTER: 반격자 → 피격자 반사 에너지 빔 (공격 돌진 없음!)
+   * - SELF_HARM: 본인만 내향 수축 펄스 + 움찔 (상대는 절대 움직이지 않음!)
+   * - STATUS_DOT / HP_LOSS: 대상 자체 상태이상 파열 (누구도 돌진하지 않음!)
+   * - BLOCKED: 방어막 튕겨냄 육각 플래시 (직접 타격이었다면 공격자가 방패에 막힘)
+   * - MISS: 대상의 재빠른 회피 모션
+   */
+  triggerFx(side, fxClass, meta = {}) {
     const rig = this.actors[side];
-    const opp = this.actors[side === 'player' ? 'enemy' : 'player'];
     if (!rig) return;
 
+    const kind = meta.kind || '';
     const hex = FX_COLOR_MAP[fxClass] || 0xffffff;
-    rig.tintColor.setHex(hex);
-    rig.tintTimer = 0.34;
 
-    if (fxClass === 'fx-red') {
+    if (kind === 'MISS') {
+      rig.evadeTimer = 0.28;
+      return;
+    }
+
+    if (kind === 'BLOCKED') {
+      rig.tintColor.setHex(0x7dcfff);
+      rig.tintTimer = 0.26;
+      if (meta.isStrike && meta.attackerSide && this.actors[meta.attackerSide] && !this.actors[meta.attackerSide].isDead) {
+        this.actors[meta.attackerSide].lungeTimer = 0.2;
+      }
+      if (this.effectVisuals) this.effectVisuals.spawnBlockDeflect(side);
+      this._spawnBurst(side, 0x7dcfff, 'explode', 14);
+      return;
+    }
+
+    if (kind === 'SELF_HARM') {
+      rig.tintColor.setHex(0xff5277);
+      rig.tintTimer = 0.3;
+      rig.flinchTimer = 0.28;
+      if (this.effectVisuals) this.effectVisuals.spawnSelfHarmPulse(side);
+      this._spawnBurst(side, 0xff5277, 'explode', 14);
+      return;
+    }
+
+    if (kind === 'COUNTER') {
+      const fromSide = meta.attackerSide || (side === 'player' ? 'enemy' : 'player');
+      rig.tintColor.setHex(0x7ee787);
+      rig.tintTimer = 0.32;
+      rig.hitTimer = 0.28;
+      this.shakeIntensity = Math.min(0.24, this.shakeIntensity + 0.12);
+      if (this.effectVisuals) this.effectVisuals.spawnCounterBeam(fromSide, side, 0x7ee787);
+      this._spawnBurst(side, 0x7ee787, 'explode', 18);
+      return;
+    }
+
+    if (kind === 'STATUS_DOT' || kind === 'HP_LOSS') {
+      const dotHex = kind === 'HP_LOSS' ? 0xff4d6d : 0xc59bff;
+      rig.tintColor.setHex(dotHex);
+      rig.tintTimer = 0.32;
+      rig.flinchTimer = 0.26;
+      if (this.effectVisuals) this.effectVisuals.spawnStatusAffliction(side, dotHex);
+      this._spawnBurst(side, dotHex, 'fall', 16);
+      return;
+    }
+
+    if (kind === 'ATTACK_STRIKE') {
+      rig.tintColor.setHex(hex);
+      rig.tintTimer = 0.34;
       rig.hitTimer = 0.32;
-      if (opp && !opp.isDead) opp.lungeTimer = Math.max(opp.lungeTimer, 0.24);
+      if (meta.attackerSide && this.actors[meta.attackerSide] && !this.actors[meta.attackerSide].isDead) {
+        this.actors[meta.attackerSide].lungeTimer = Math.max(this.actors[meta.attackerSide].lungeTimer, 0.25);
+      }
       this.shakeIntensity = Math.min(0.32, this.shakeIntensity + 0.18);
-      this.cameraPunchZ = -0.42;
-      this.cameraBiasX = side === 'enemy' ? 0.32 : -0.32;
+      this.cameraPunchZ = -0.4;
+      this.cameraBiasX = side === 'enemy' ? 0.3 : -0.3;
       this._spawnSlashArc(side, hex);
       this._spawnMagicHalo(side, hex, 'expand');
-      this._spawnBurst(side, hex, 'explode', 24);
-    } else if (fxClass === 'fx-blue') {
+      this._spawnBurst(side, hex, 'explode', 22);
+      return;
+    }
+
+    if (kind === 'SKILL_BURST' || fxClass === 'fx-red') {
+      rig.tintColor.setHex(hex);
+      rig.tintTimer = 0.32;
+      rig.hitTimer = 0.28;
+      this.shakeIntensity = Math.min(0.28, this.shakeIntensity + 0.14);
+      this.cameraPunchZ = -0.3;
+      this._spawnMagicHalo(side, hex, 'expand');
+      this._spawnBurst(side, hex, 'explode', 20);
+      return;
+    }
+
+    // 비피해 버프/회복/디버프/활력 연출
+    rig.tintColor.setHex(hex);
+    rig.tintTimer = 0.3;
+    if (fxClass === 'fx-blue' || fxClass === 'fx-green') {
       this._spawnMagicHalo(side, hex, 'rise');
       this._spawnBurst(side, hex, 'rise', 18);
-    } else if (fxClass === 'fx-green') {
-      this._spawnMagicHalo(side, hex, 'rise');
-      this._spawnBurst(side, hex, 'rise', 20);
     } else if (fxClass === 'fx-purple') {
       this._spawnMagicHalo(side, hex, 'fall');
-      this._spawnBurst(side, hex, 'fall', 20);
-    } else if (fxClass === 'fx-yellow') {
+      this._spawnBurst(side, hex, 'fall', 18);
+    } else {
       this._spawnMagicHalo(side, hex, 'expand');
-      this._spawnBurst(side, hex, 'explode', 18);
+      this._spawnBurst(side, hex, 'explode', 16);
     }
   }
 
@@ -536,7 +648,7 @@ export class BattleStage {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
-    const startY = mode === 'fall' ? 2.6 : 0.08;
+    const startY = mode === 'fall' ? 2.6 : (GROUND_Y + 0.08);
     mesh.position.set(rig.root.position.x, startY, rig.root.position.z);
     mesh.scale.set(0.6, 0.6, 1);
     this.scene.add(mesh);
@@ -623,8 +735,16 @@ export class BattleStage {
     if (!this.camera) return;
     const aspect = width / Math.max(1, height);
     this.camera.aspect = aspect;
-    this.baseCamPos.z = aspect < 1.45 ? 10.9 : (aspect > 2.0 ? 8.3 : 8.9);
+    this.baseCamRadius = aspect < 1.45 ? 10.8 : (aspect > 2.0 ? 8.3 : 8.9);
     this.camera.updateProjectionMatrix();
+  }
+
+  _pickNextRandomOrbitTarget() {
+    // 3D 배경이 살아 움직이도록 카메라 공전 목표 각도/고도/거리를 랜덤 갱신
+    this.orbit.targetAzimuth = (Math.random() - 0.5) * 0.52;      // 좌우 약 ±15도 자연 공전
+    this.orbit.targetElevation = 2.05 + Math.random() * 0.72;     // 상하 시점 변화
+    this.orbit.targetRadiusOffset = (Math.random() - 0.5) * 0.85; // 미세 줌 호흡
+    this.orbit.retargetTimer = 4.2 + Math.random() * 3.6;
   }
 
   _setVisible(visible) {
@@ -675,7 +795,6 @@ export class BattleStage {
     this.lastTime = now;
     this.elapsed += dt;
 
-    // 1) 자연 필드 애니메이션 & 턴 조명 전환
     if (this.fieldHandle?.animated) {
       updateNaturalField(this.fieldHandle.animated, dt, this.elapsed);
     }
@@ -683,7 +802,6 @@ export class BattleStage {
     this.lights.rimLight.color.lerp(targetRim, Math.min(1, dt * 4));
     this.lights.keyLight.intensity += (this.lights.baseKeyIntensity - this.lights.keyLight.intensity) * Math.min(1, dt * 5);
 
-    // 2) 배경 분위기 파티클
     if (this.ambientParticles) {
       const posAttr = this.ambientParticles.geometry.getAttribute('position');
       const driftY = this.currentTheme.particleDriftY ?? 0.16;
@@ -696,13 +814,23 @@ export class BattleStage {
       posAttr.needsUpdate = true;
     }
 
-    // 3) 캐릭터 리그 & 의념/카드 컨셉 이펙트 & 버스트/링 & 카메라
+    // 1) 카메라 공전을 먼저 갱신한 뒤
+    this._updateCamera(dt);
+
+    // 2) 발이 땅에 고정된 캐릭터들이 항상 카메라 정면을 바라보도록 빌보드 갱신
     this._updateActorRig(this.actors.player, dt);
     this._updateActorRig(this.actors.enemy, dt);
+
+    // 3) 드래그 타겟팅 3D 바닥 조준 링 갱신
+    if (this.targetReticle) {
+      const targetOp = this.targetHighlightActive ? (0.55 + Math.sin(this.elapsed * 8) * 0.2) : 0;
+      this.targetReticle.material.opacity += (targetOp - this.targetReticle.material.opacity) * Math.min(1, dt * 14);
+      this.targetReticle.rotation.z += dt * 1.8;
+    }
+
     if (this.effectVisuals) this.effectVisuals.update(dt, this.elapsed);
     this._updateBursts(dt);
     this._updateVfxRings(dt);
-    this._updateCamera(dt);
 
     this.renderer.render(this.scene, this.camera);
   }
@@ -712,22 +840,48 @@ export class BattleStage {
     const dir = rig.side === 'player' ? 1 : -1;
 
     let offsetX = 0;
-    const offsetY = Math.sin(this.elapsed * 2.4 + rig.bobPhase) * 0.05;
-
     if (rig.lungeTimer > 0) {
       rig.lungeTimer = Math.max(0, rig.lungeTimer - dt);
-      const t = rig.lungeTimer / 0.28;
-      offsetX += dir * Math.sin(t * Math.PI) * 0.92;
+      const t = rig.lungeTimer / 0.25;
+      offsetX += dir * Math.sin(t * Math.PI) * 0.9;
     }
 
     if (rig.hitTimer > 0) {
       rig.hitTimer = Math.max(0, rig.hitTimer - dt);
       const t = rig.hitTimer / 0.32;
-      offsetX += -dir * Math.sin(t * Math.PI) * 0.38 + Math.sin(t * Math.PI * 6) * 0.11;
+      offsetX += -dir * Math.sin(t * Math.PI) * 0.38 + Math.sin(t * Math.PI * 6) * 0.1;
     }
 
-    rig.root.position.x = rig.baseX + offsetX;
-    rig.spriteMesh.position.y = -0.28 + rig.offset.y + (rig.isDead ? -0.18 : offsetY);
+    if (rig.flinchTimer > 0) {
+      rig.flinchTimer = Math.max(0, rig.flinchTimer - dt);
+      const t = rig.flinchTimer / 0.28;
+      offsetX += Math.sin(t * Math.PI * 5) * 0.08;
+    }
+
+    if (rig.evadeTimer > 0) {
+      rig.evadeTimer = Math.max(0, rig.evadeTimer - dt);
+      const t = rig.evadeTimer / 0.28;
+      offsetX += -dir * Math.sin(t * Math.PI) * 0.55;
+    }
+
+    // 발은 지면(GROUND_Y)에 완전히 접지 고정! (둥둥 띄우지 않음)
+    rig.root.position.set(rig.baseX + offsetX, GROUND_Y, 0.22);
+    rig.spriteMesh.position.y = 0.01;
+
+    // 발바닥(y=0) 고정 상태에서 미세한 호흡 스케일만 적용 (발 위치 불변)
+    const breathScale = rig.isDead ? 0.92 : (1 + Math.sin(this.elapsed * 2.1 + rig.breathPhase) * 0.009);
+    rig.spriteMesh.scale.set(
+      rig.computedScale.x,
+      rig.computedScale.y * breathScale,
+      1
+    );
+
+    // Y축 원통형 빌보드: 3D 카메라가 공전해도 일러스트가 항상 정면을 바라봄
+    if (this.camera) {
+      const dx = this.camera.position.x - rig.root.position.x;
+      const dz = this.camera.position.z - rig.root.position.z;
+      rig.spriteMesh.rotation.y = Math.atan2(dx, dz);
+    }
 
     if (rig.tintTimer > 0) {
       rig.tintTimer = Math.max(0, rig.tintTimer - dt);
@@ -814,6 +968,16 @@ export class BattleStage {
     this.pointer.smoothX += (this.pointer.x - this.pointer.smoothX) * Math.min(1, dt * 3.5);
     this.pointer.smoothY += (this.pointer.y - this.pointer.smoothY) * Math.min(1, dt * 3.5);
 
+    // 주기적 랜덤 공전 목표 갱신 & 부드러운 3D 공전 이동
+    this.orbit.retargetTimer -= dt;
+    if (this.orbit.retargetTimer <= 0) {
+      this._pickNextRandomOrbitTarget();
+    }
+    const lerpRate = Math.min(1, dt * 0.55);
+    this.orbit.azimuth += (this.orbit.targetAzimuth - this.orbit.azimuth) * lerpRate;
+    this.orbit.elevation += (this.orbit.targetElevation - this.orbit.elevation) * lerpRate;
+    this.orbit.radiusOffset += (this.orbit.targetRadiusOffset - this.orbit.radiusOffset) * lerpRate;
+
     this.cameraDollyOffset *= Math.pow(0.03, dt);
     this.cameraPunchZ *= Math.pow(0.015, dt);
     this.cameraBiasX *= Math.pow(0.03, dt);
@@ -828,11 +992,14 @@ export class BattleStage {
       this.shakeIntensity = 0;
     }
 
-    this.camera.position.set(
-      this.baseCamPos.x + this.pointer.smoothX * 0.35 + this.cameraBiasX + shakeX,
-      this.baseCamPos.y - this.pointer.smoothY * 0.18 + shakeY,
-      this.baseCamPos.z + this.cameraDollyOffset + this.cameraPunchZ
-    );
+    const totalRadius = this.baseCamRadius + this.orbit.radiusOffset + this.cameraDollyOffset + this.cameraPunchZ;
+    const totalAz = this.orbit.azimuth + this.pointer.smoothX * 0.06;
+
+    const camX = Math.sin(totalAz) * totalRadius + this.cameraBiasX + shakeX;
+    const camZ = Math.cos(totalAz) * totalRadius;
+    const camY = this.orbit.elevation - this.pointer.smoothY * 0.16 + shakeY;
+
+    this.camera.position.set(camX, camY, camZ);
     this.camera.lookAt(this.cameraBiasX * 0.45, this.baseCamLookY, 0);
   }
 

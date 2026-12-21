@@ -3,6 +3,7 @@ import { RogueManager } from './game/rogueManager.js';
 import { StorySequencer } from './game/storySequencer.js';
 import { CombatEvents } from './core/combatEvents.js';
 import { BattleStage } from './stage/battleStage.js';
+import { VNStage } from './stage/vnStage.js';
 import { getAllAssetUrls } from './config/assets.js';
 
 // HTML 인라인 핸들러 및 동적 렌더링 HTML(onclick="AppUI...") 호환용 전역 브릿지
@@ -19,6 +20,14 @@ window.BattleStage = battleStage;
 battleStage.mount(
   document.getElementById('combat-stage-canvas-wrap'),
   document.getElementById('screen-combat')
+);
+
+// 2-b. 스토리 비주얼 노벨 전용 Three.js 자연 필드 배경 연결
+const vnStage = new VNStage({ events: CombatEvents });
+window.VNStage = vnStage;
+vnStage.mount(
+  document.getElementById('vn-bg-canvas-wrap'),
+  document.getElementById('screen-vn')
 );
 
 // 3. SpriteMap에 등록된 모든 캐릭터 이미지를 백그라운드에서 미리 로드하여 전투 진입 시 깜빡임 방지

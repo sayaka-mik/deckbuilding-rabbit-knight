@@ -113,5 +113,39 @@ export const SFX = {
 
   error() {
     this._tone({ type: 'square', freq: 190, endFreq: 130, duration: 0.14, gain: 0.05 });
+  },
+
+  blockDeflect() {
+    this._tone({ type: 'triangle', freq: 920, endFreq: 1380, duration: 0.09, gain: 0.07 });
+    this._tone({ type: 'sine', freq: 1480, endFreq: 1120, duration: 0.11, gain: 0.04, delay: 0.02 });
+  },
+
+  counter() {
+    this._tone({ type: 'sawtooth', freq: 520, endFreq: 980, duration: 0.11, gain: 0.065 });
+    this._tone({ type: 'triangle', freq: 880, endFreq: 320, duration: 0.13, gain: 0.06, delay: 0.04 });
+  },
+
+  selfHarm() {
+    this._tone({ type: 'sine', freq: 210, endFreq: 95, duration: 0.16, gain: 0.075 });
+  },
+
+  statusDot() {
+    this._tone({ type: 'sawtooth', freq: 240, endFreq: 115, duration: 0.13, gain: 0.055 });
+  },
+
+  cutIn(tone = 'gold') {
+    const chords = {
+      gold: [392, 587.33, 783.99],
+      storm: [329.63, 493.88, 987.77],
+      frost: [440, 659.25, 1174.66],
+      witch: [293.66, 440, 622.25],
+      crimson: [261.63, 392, 523.25]
+    };
+    const freqs = chords[tone] || chords.gold;
+    // 날카로운 슬래시 스위프 + 임팩트 코드
+    this._tone({ type: 'sawtooth', freq: 180, endFreq: 720, duration: 0.14, gain: 0.055 });
+    freqs.forEach((f, idx) => {
+      this._tone({ type: 'triangle', freq: f, endFreq: f * 1.03, duration: 0.28, gain: 0.055, delay: 0.04 + idx * 0.03 });
+    });
   }
 };

@@ -215,19 +215,83 @@ button.primary:hover:not(:disabled) {
   display: flex;
 }
 .modal-card {
-  width: min(740px, 100%);
+  width: min(760px, 100%);
   max-height: 88%;
   background:
-    linear-gradient(180deg, rgba(24, 30, 49, 0.98) 0%, rgba(15, 19, 32, 0.98) 100%);
-  border: 1px solid var(--border-strong);
+    radial-gradient(ellipse at 50% 0%, rgba(122, 162, 247, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(24, 30, 50, 0.98) 0%, rgba(13, 17, 30, 0.99) 100%);
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  padding: 18px 22px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow-y: auto;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   animation: modal-pop 0.18s ease-out;
+}
+.modal-card.wide-gallery {
+  width: min(1080px, 96%);
+  max-height: 90%;
+}
+
+/* 모달 내부 실물 카드 갤러리 (뽑을 덱 / 묘지 / 마스터 덱) */
+.pile-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(9, 12, 22, 0.78);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pile-stat-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(28, 34, 56, 0.9);
+  border: 1px solid rgba(112, 128, 178, 0.35);
+}
+.pile-card-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 14px;
+  justify-items: center;
+  padding: 6px 4px 10px;
+}
+.pile-card-item {
+  position: relative;
+}
+.pile-card-item .game-card {
+  width: 168px;
+  height: 224px;
+  cursor: default;
+  touch-action: auto;
+}
+.pile-card-item.is-last-grave .game-card {
+  border-color: #ffe299;
+  box-shadow: 0 0 22px rgba(242, 193, 107, 0.55);
+}
+.pile-last-badge {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  z-index: 8;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f2c16b, #c9862a);
+  color: #120d05;
+  font-size: 9.5px;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* 공용 기하학 SVG 아이콘 정렬 */
+.geo-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
 /* 상태이상 칩 (버프/디버프/의념) */

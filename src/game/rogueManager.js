@@ -190,7 +190,7 @@ export const RogueManager = {
         const t = TraitDB[tid];
         return {
           kind: 'TRAIT',
-          icon: '🧬',
+          id: t.id,
           badge: `특성 ${t.id}`,
           title: t.name,
           desc: t.desc,
@@ -254,11 +254,16 @@ export const RogueManager = {
       };
     });
 
+    const pickedNames = this.state.deck.slice(this.STARTER_DECK.length).map(id => CardDB[id]?.name || id);
     AppUI.setChoiceScreen(
       `🎒 출발 보급 — 자유 카드 선택 (${step}/${total})`,
-      `기본 9장에 합류시킬 카드를 자유롭게 선택하십시오. (현재 덱 ${this.state.deck.length}/12장)`,
+      `기본 9장에 합류시킬 카드를 조합별로 필터링해 선택하십시오. (현재 덱 ${this.state.deck.length}/12장)`,
       items,
-      { layout: 'cards-grid' }
+      {
+        layout: 'cards-grid',
+        enableCardFilters: true,
+        draftProgress: { step, total, pickedNames }
+      }
     );
   },
 
@@ -390,7 +395,9 @@ export const RogueManager = {
     const canRemove = this.state.deck.length > this.MIN_DECK_SIZE;
     const items = [
       {
-        title: `💚 휴식: 체력 35% 회복 (+${healAmt} HP)`,
+        kind: 'SANCTUARY_HERO',
+        icon: 'CAMP',
+        title: `휴식: 체력 35% 회복 (+${healAmt} HP)`,
         desc: `체력을 ${Math.min(this.state.maxHp, this.state.hp + healAmt)} / ${this.state.maxHp}(으)로 회복하고 다음 층으로 이동합니다.`,
         borderColor: 'var(--fx-green)',
         onClick: () => {
@@ -405,7 +412,10 @@ export const RogueManager = {
       this.state.deck.forEach((cid, idx) => {
         const c = CardDB[cid];
         items.push({
-          title: `🗑️ 카드 제거: [${c.id}] ${c.name} (코스트 ${c.cost})`,
+          kind: 'CARD',
+          cardData: c,
+          removeMode: true,
+          title: `🗑️ 카드 제거: [${c.id}] ${c.name}`,
           desc: c.desc,
           borderColor: 'var(--fx-red)',
           onClick: () => {
@@ -423,16 +433,23 @@ export const RogueManager = {
       });
     }
 
-    AppUI.setChoiceScreen(`⛺ ${this.state.floor}층 캠프`, '체력을 회복하거나 덱의 카드 1장을 제거하십시오.', items);
+    AppUI.setChoiceScreen(
+      `⛺ ${this.state.floor}층 야영지 캠프`,
+      '체력을 회복하거나 덱에서 제거할 카드 1장을 선택하십시오.',
+      items,
+      { layout: 'sanctuary', sectionLabel: `🗑️ 덱에서 영구 제거할 카드 선택 (현재 ${this.state.deck.length}장 · 최소 ${this.MIN_DECK_SIZE}장)` }
+    );
   },
 
   // 호수 렌더링
   renderLakeView() {
     const items = [
       {
-        title: `💧 휴식: 체력 100% 완전 회복 (HP ${this.state.hp} → ${this.state.maxHp})`,
+        kind: 'SANCTUARY_HERO',
+        icon: 'LAKE',
+        title: `호수 휴식: 체력 100% 완전 회복 (HP ${this.state.hp} → ${this.state.maxHp})`,
         desc: `호수에 몸을 담가 체력을 최대치(${this.state.maxHp})까지 완전히 회복하고 다음 층으로 이동합니다.`,
-        borderColor: 'var(--fx-green)',
+        borderColor: 'var(--fx-blue)',
         onClick: () => {
           this.state.hp = this.state.maxHp;
           this.state.runLog.push(`${this.state.floor}F:호수(완전회복/HP:${this.state.hp})`);
@@ -446,7 +463,10 @@ export const RogueManager = {
       const t = TraitDB[tid];
       if (!t) return;
       items.push({
-        title: `🧬 특성 제거: [${t.id}] ${t.name}`,
+        kind: 'TRAIT',
+        id: t.id,
+        badge: '클릭 시 제거',
+        title: t.name,
         desc: `${t.desc} (제거 시 최대 HP 변동 효과도 원복됩니다.)`,
         borderColor: 'var(--fx-blue)',
         onClick: () => {
@@ -463,7 +483,10 @@ export const RogueManager = {
       const r = RelicDB[rid];
       if (!r) return;
       items.push({
-        title: `🏺 유물 제거: [${r.id}] ${r.name}`,
+        kind: 'RELIC',
+        id: r.id,
+        badge: '클릭 시 제거',
+        title: r.name,
         desc: r.desc,
         borderColor: 'var(--fx-yellow)',
         onClick: () => {
@@ -475,17 +498,18 @@ export const RogueManager = {
       });
     });
 
-    items.push({
-      title: '↩️ 갈림길로 돌아가기',
-      desc: '아무 행동도 하지 않고 현재 층 선택 화면으로 돌아갑니다.',
-      borderColor: 'var(--border)',
-      onClick: () => this.renderPathSelection()
-    });
+    const footerActions = [
+      {
+        title: '↩️ 갈림길로 돌아가기',
+        onClick: () => this.renderPathSelection()
+      }
+    ];
 
     AppUI.setChoiceScreen(
-      `🌊 ${this.state.floor}층 호수`,
+      `🌊 ${this.state.floor}층 고요한 호수`,
       `체력을 100% 회복하거나, 빌드에 방해되는 특성(${this.state.traits.length}) · 유물(${this.state.relics.length})을 1개 버릴 수 있습니다.`,
-      items
+      items,
+      { layout: 'sanctuary', sectionLabel: '🗑️ 제거할 특성 또는 유물 선택', footerActions }
     );
   },
 
@@ -707,12 +731,12 @@ export const RogueManager = {
     const maxDeck = this.getMaxDeckSize();
     const isFull = this.state.deck.length >= maxDeck;
 
-    const skipItem = {
-      title: '⏭️ 카드 보상 건너뛰기',
-      desc: '카드를 추가하지 않고 다음 보상으로 넘어갑니다.',
-      borderColor: 'var(--border)',
-      onClick: () => this.processNextReward()
-    };
+    const footerActions = [
+      {
+        title: '⏭️ 카드 보상 건너뛰기',
+        onClick: () => this.processNextReward()
+      }
+    ];
 
     const items = offeredIds.map(cid => {
       const c = CardDB[cid];
@@ -735,15 +759,16 @@ export const RogueManager = {
       };
     });
 
-    if (allCards) items.unshift(skipItem);
-    else items.push(skipItem);
-
     const titleText = allCards ? '✨ 별빛 망토 — 전체 카드 선택' : '🎁 전투 승리 — 카드 보상';
     AppUI.setChoiceScreen(
       titleText,
       note || `원하는 카드를 1장 선택하십시오. (현재 덱 ${this.state.deck.length}/${maxDeck}장)`,
       items,
-      { layout: allCards ? 'cards-grid' : 'cards-showcase' }
+      {
+        layout: allCards ? 'cards-grid' : 'cards-showcase',
+        enableCardFilters: allCards,
+        footerActions
+      }
     );
   },
 
@@ -757,7 +782,7 @@ export const RogueManager = {
       const r = RelicDB[rid];
       return {
         kind: 'RELIC',
-        icon: '🏺',
+        id: r.id,
         badge: `유물 ${r.id}`,
         title: r.name,
         desc: r.desc,
@@ -776,14 +801,16 @@ export const RogueManager = {
         }
       };
     });
-    items.push({
-      title: '⏭️ 유물 건너뛰기',
-      desc: '유물을 획득하지 않고 넘어갑니다.',
-      borderColor: 'var(--border)',
-      onClick: () => this.processNextReward()
-    });
 
-    AppUI.setChoiceScreen('🏺 유물 보상 (2택 1)', note || '보유하지 않은 유물 중 1개를 선택하십시오.', items, { layout: 'showcase' });
+    AppUI.setChoiceScreen(
+      '🏺 유물 보상 (2택 1)',
+      note || '보유하지 않은 유물 중 1개를 선택하십시오.',
+      items,
+      {
+        layout: 'showcase',
+        footerActions: [{ title: '⏭️ 유물 건너뛰기', onClick: () => this.processNextReward() }]
+      }
+    );
   },
 
   // 보스 격파 후 미보유 특성 중 무작위 2종을 제시해 1개를 고르는 특성 보상 화면 렌더링
@@ -796,7 +823,7 @@ export const RogueManager = {
       const t = TraitDB[tid];
       return {
         kind: 'TRAIT',
-        icon: '🧬',
+        id: t.id,
         badge: `특성 ${t.id}`,
         title: t.name,
         desc: t.desc,
@@ -811,14 +838,16 @@ export const RogueManager = {
         }
       };
     });
-    items.push({
-      title: '⏭️ 특성 건너뛰기',
-      desc: '특성을 획득하지 않고 넘어갑니다.',
-      borderColor: 'var(--border)',
-      onClick: () => this.processNextReward()
-    });
 
-    AppUI.setChoiceScreen('🧬 보스 격파 — 특성 보상 (2택 1)', '보유하지 않은 특성 중 1개를 선택하십시오.', items, { layout: 'showcase' });
+    AppUI.setChoiceScreen(
+      '🧬 보스 격파 — 특성 보상 (2택 1)',
+      '보유하지 않은 특성 중 1개를 선택하십시오.',
+      items,
+      {
+        layout: 'showcase',
+        footerActions: [{ title: '⏭️ 특성 건너뛰기', onClick: () => this.processNextReward() }]
+      }
+    );
   },
 
   // 다음 층으로 전진하며 층 이동 시 발동하는 특성 효과(빳빳한 털, 약초 채집가) 적용

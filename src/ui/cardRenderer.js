@@ -1,31 +1,12 @@
+import { getCardSvgIcon, getCategorySvgIcon } from './iconLibrary.js';
+
 /**
  * ============================================================================
- * Card & Intent Visual Renderer (src/ui/cardRenderer.js)
- * - 원본 CardDB 데이터를 절대 수정하지 않고, 카드 속성과 키워드를 읽어
- *   Slay the Spire 스타일 실물 트레이딩 카드 UI 및 적 머리 위 인텐트 배지로 렌더링
+ * Card & Collectible Visual Renderer (src/ui/cardRenderer.js)
+ * - 원본 DB 데이터를 절대 수정하지 않고 카드 49종에 겹치지 않는 고유 SVG 기하학 아이콘 적용
+ * - 도감(버프/디버프/의념/특성/유물/개체) 및 보상(유물/특성)도 카드형 프레임으로 통일
  * ============================================================================
  */
-
-// 카드 ID/이름/설명 키워드 기반 상징 엠블럼 매핑 (DB 데이터 무수정)
-export function getCardEmblem(card) {
-  if (!card) return '🃏';
-  if (card.isToken || card.id === '901') return '⚠️';
-  const text = `${card.name || ''} ${card.desc || ''}`;
-
-  if (text.includes('폭풍') || text.includes('번개')) return '🌪️';
-  if (text.includes('얼음') || text.includes('눈사태') || text.includes('빙하') || text.includes('설산')) return '❄️';
-  if (text.includes('출혈') || text.includes('피해망상') || text.includes('독사')) return '🩸';
-  if (text.includes('저주') || text.includes('착란') || text.includes('마녀') || text.includes('계약')) return '🕯️';
-  if (text.includes('반격') || text.includes('방어') || text.includes('방패') || text.includes('성채')) return '🛡️';
-  if (text.includes('회복') || text.includes('토끼풀') || text.includes('보험') || text.includes('신성')) return '✨';
-  if (text.includes('희망') || text.includes('숭고') || text.includes('기사도')) return '👑';
-  if (text.includes('묘지') || text.includes('끼토산') || text.includes('시종') || text.includes('Z O M')) return '🪦';
-  if (text.includes('행운') || text.includes('환영') || text.includes('모자')) return '🎩';
-  if (text.includes('복수') || text.includes('분노') || text.includes('투지')) return '🔥';
-  if (text.includes('실명') || text.includes('난투') || text.includes('무지몽매')) return '💢';
-  if (card.type === 'ATTACK') return (card.hits || 1) >= 2 ? '⚔️' : '🗡️';
-  return '🔮';
-}
 
 // 카드 설명 내 [키워드] 강조 포맷팅 (읽기 전용 표시 변환)
 export function formatCardDescHtml(rawDesc) {
@@ -38,7 +19,7 @@ export function formatCardDescHtml(rawDesc) {
 }
 
 /**
- * 실물 카드 HTML 생성기 (전투 손패 & 카드 보상/출발 보급 공용)
+ * 실물 플레이 카드 HTML 생성기 (전투 손패 · 카드 보상 · 출발 보급 · 덱/묘지 모달 · 도감 공용)
  */
 export function renderGameCardHtml(card, options = {}) {
   const {
@@ -52,11 +33,12 @@ export function renderGameCardHtml(card, options = {}) {
     handIndex = null,
     fanStyle = '',
     footerLeft = '',
-    footerRight = ''
+    footerRight = '',
+    extraClass = ''
   } = options;
 
   const visualType = card.isToken ? 'TOKEN' : (card.type === 'ATTACK' ? 'ATTACK' : 'MAGIC');
-  const emblem = getCardEmblem(card);
+  const svgEmblem = getCardSvgIcon(card, 30);
   const typeLabel = card.isToken
     ? 'SPECIAL'
     : `${card.type}${effHits > 0 ? ` · ${effHits}타` : ''}`;
@@ -70,7 +52,8 @@ export function renderGameCardHtml(card, options = {}) {
     'game-card',
     `type-${visualType}`,
     isPlayable ? 'is-playable' : 'is-unplayable',
-    isSelected ? 'selected' : ''
+    isSelected ? 'selected' : '',
+    extraClass
   ].filter(Boolean).join(' ');
 
   const dataAttrs = handIndex !== null
@@ -91,11 +74,44 @@ export function renderGameCardHtml(card, options = {}) {
         <span class="card-title-text" title="${card.name}">${card.name}</span>
       </div>
       <div class="card-art-window">
-        <span class="card-art-emblem">${emblem}</span>
+        <span class="card-art-emblem">${svgEmblem}</span>
         <span class="card-type-pill">${typeLabel}</span>
       </div>
       <div class="card-desc-box">${bodyHtml}</div>
       ${footerHtml}
+    </div>
+  `;
+}
+
+/**
+ * 도감(버프/디버프/의념/특성/유물/개체) 및 유물·특성 선택 화면용 컬렉터블 카드 프레임
+ */
+export function renderCollectibleCardHtml({
+  category = 'RELIC', // 'BUFF' | 'DEBUFF' | 'CONTEXT' | 'TRAIT' | 'RELIC' | 'ENEMY'
+  seedKey = '',
+  code = '',
+  badge = '',
+  title = '',
+  desc = '',
+  footerLeft = '',
+  footerRight = '',
+  extraClass = ''
+}) {
+  const iconSvg = getCategorySvgIcon(category, seedKey || title, 34);
+  const bodyHtml = formatCardDescHtml(desc);
+
+  return `
+    <div class="collectible-card cat-${category} ${extraClass}">
+      <div class="collectible-top-bar">
+        <span class="collectible-code">${code || category}</span>
+        ${badge ? `<span class="collectible-badge">${badge}</span>` : ''}
+      </div>
+      <div class="collectible-crest-window">
+        <div class="collectible-crest-ring">${iconSvg}</div>
+      </div>
+      <div class="collectible-title" title="${title}">${title}</div>
+      <div class="collectible-desc">${bodyHtml}</div>
+      ${(footerLeft || footerRight) ? `<div class="collectible-footer"><span>${footerLeft}</span><span>${footerRight}</span></div>` : ''}
     </div>
   `;
 }
@@ -132,7 +148,6 @@ export function summarizeEnemyIntent(resolved, tierDamageBonus = 0) {
     };
   }
 
-  // 물리 피해 수치 및 타수 추출 (예: "물리 15", "물리 8 × 3타", "3타 물리 6" 등)
   const dmgMatch = intentText.match(/물리\s*(\d+)/);
   const hitMatch = intentText.match(/(\d+)\s*타|×\s*(\d+)|x\s*(\d+)/i);
   const armorMatch = intentText.match(/방어[도]?\s*\+?\s*(\d+)/);
