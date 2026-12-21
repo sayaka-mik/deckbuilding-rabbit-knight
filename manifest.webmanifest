@@ -1,0 +1,17 @@
+{
+  "name": "Sir Mad Boomer: Rabbit Knight",
+  "short_name": "토끼기사",
+  "description": "토끼기사: 미친 꼰대 경 — 로그라이크 덱빌딩 카드 게임",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05060b",
+  "theme_color": "#070912",
+  "icons": [
+    {
+      "src": "./assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

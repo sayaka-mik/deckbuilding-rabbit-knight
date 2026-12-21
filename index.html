@@ -2,7 +2,14 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070912">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="토끼기사">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/logo.png">
   <title>Sir Mad Boomer: Rabbit Knight</title>
 
   <!-- 순수 CSS 모듈 (빌드 과정 없음) -->
@@ -21,6 +28,13 @@
   </script>
 </head>
 <body>
+
+<!-- 모바일 세로 파지 시 비차단형 가로 전체화면 권장 안내 -->
+<div id="portrait-hint-bar" class="portrait-hint-bar">
+  <span>📱 가로 화면에서 가장 쾌적합니다</span>
+  <button class="pill-btn active" onclick="AppUI.toggleFullscreen()">⛶ 가로 전체화면</button>
+  <button class="pill-btn" onclick="AppUI.dismissPortraitHint()" style="padding:4px 9px;">✕</button>
+</div>
 
 <div id="app">
   <!-- 배경음악 오디오 객체 -->
@@ -41,7 +55,7 @@
       <div class="lobby-topbar">
         <div class="lobby-brand-pill">
           <span class="lobby-brand-dot"></span>
-          <span>SIR MAD BOOMER · v1.18</span>
+          <span>SIR MAD BOOMER · v1.19</span>
         </div>
         <div class="lobby-tools">
           <button class="pill-btn" onclick="AppUI.openCodex('CARD')">📚 도감</button>
@@ -49,6 +63,8 @@
           <button class="pill-btn" onclick="AppUI.openPatchNotes()">📋 패치노트</button>
           <button id="btn-sfx-toggle" class="pill-btn active" onclick="AppUI.toggleSfx()">🔊 효과음: ON</button>
           <button id="btn-bgm-toggle" class="pill-btn" onclick="AppUI.toggleBgm()">🔇 BGM: OFF</button>
+          <button id="btn-aspect-lobby" class="pill-btn" onclick="AppUI.cycleAspectMode()">📐 자동(16:9)</button>
+          <button id="btn-fullscreen-lobby" class="pill-btn" onclick="AppUI.toggleFullscreen()">⛶ 전체화면</button>
         </div>
       </div>
 
@@ -202,6 +218,7 @@
         <div class="topbar-right">
           <button id="btn-speed-toggle" class="pill-btn" onclick="AppUI.toggleBattleSpeed()">⏩ 1x</button>
           <button id="btn-skip-logs" class="pill-btn warn hidden" onclick="AppUI.flushAllLogs()">⏭️ 스킵</button>
+          <button id="btn-fullscreen-combat" class="pill-btn" onclick="AppUI.toggleFullscreen()">⛶</button>
           <button class="pill-btn" onclick="AppUI.openFullLogModal()">📜 기록</button>
           <button class="pill-btn" onclick="AppUI.openTacticalMenu()">📋 메뉴</button>
         </div>
@@ -380,6 +397,8 @@
         <div class="screen-header-actions">
           <button id="btn-menu-speed" class="pill-btn" onclick="AppUI.toggleBattleSpeed()">⏩ 전투 속도: 1x</button>
           <button id="btn-menu-sfx" class="pill-btn active" onclick="AppUI.toggleSfx()">🔊 효과음: ON</button>
+          <button id="btn-menu-aspect" class="pill-btn" onclick="AppUI.cycleAspectMode()">📐 자동(16:9)</button>
+          <button id="btn-menu-fullscreen" class="pill-btn" onclick="AppUI.toggleFullscreen()">⛶ 전체화면</button>
           <button class="pill-btn" onclick="AppUI.toggleModal('modal-menu', false)">닫기</button>
         </div>
       </div>

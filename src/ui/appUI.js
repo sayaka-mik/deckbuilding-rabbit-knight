@@ -1,5 +1,6 @@
 import { SaveLedger } from '../core/saveLedger.js';
 import { SaveManager } from '../core/saveManager.js';
+import { ViewportManager } from '../core/viewportManager.js';
 import { CombatEngine } from '../core/combatEngine.js';
 import { CombatEvents } from '../core/combatEvents.js';
 import { SFX } from '../audio/sfx.js';
@@ -91,8 +92,57 @@ export const AppUI = {
     this.lobbyBackdrop.start();
 
     this.syncAudioAndSpeedButtons();
+    ViewportManager.init({
+      appEl: document.getElementById('app'),
+      onToast: (msg) => this.showToast(msg),
+      onStateChange: (vpState) => this.syncViewportButtons(vpState)
+    });
     this.refreshSaveTextarea();
     this._bindGlobalControls();
+  },
+
+  syncViewportButtons(vpState) {
+    const isFs = Boolean(vpState?.isFullscreen);
+    const fsLabel = isFs ? '🗗 창모드' : '⛶ 전체화면';
+    const fsShort = isFs ? '🗗' : '⛶';
+
+    ['btn-fullscreen-lobby', 'btn-menu-fullscreen'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = fsLabel;
+        el.classList.toggle('active', isFs);
+      }
+    });
+    const combatFs = document.getElementById('btn-fullscreen-combat');
+    if (combatFs) {
+      combatFs.textContent = fsShort;
+      combatFs.title = fsLabel;
+      combatFs.classList.toggle('active', isFs);
+    }
+
+    const aspectLabel = vpState?.aspectLabel || ViewportManager.getAspectLabel();
+    ['btn-aspect-lobby', 'btn-menu-aspect'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = aspectLabel;
+        el.classList.toggle('active', ViewportManager.aspectMode === 'FIT');
+      }
+    });
+  },
+
+  toggleFullscreen() {
+    SFX.click();
+    ViewportManager.toggleFullscreen();
+  },
+
+  cycleAspectMode() {
+    SFX.click();
+    ViewportManager.cycleAspectMode();
+  },
+
+  dismissPortraitHint() {
+    SFX.click();
+    document.body.classList.add('portrait-hint-dismissed');
   },
 
   _bindGlobalControls() {
@@ -1228,8 +1278,9 @@ export const AppUI = {
     const ds = this.dragState;
     if (!ds || e.pointerId !== ds.pointerId) return;
 
-    const dx = e.clientX - ds.startX;
-    const dy = e.clientY - ds.startY;
+    const scale = ViewportManager.getScale();
+    const dx = (e.clientX - ds.startX) / scale;
+    const dy = (e.clientY - ds.startY) / scale;
     const dist = Math.hypot(dx, dy);
 
     if (!ds.isDragging && dist > 12) {
@@ -1245,14 +1296,14 @@ export const AppUI = {
 
     if (!ds.isDragging) return;
 
-    // 카드를 포인터 방향으로 자연스럽게 끌고 올라오며 타겟팅 베지어 화살표 표시
+    // 카드를 포인터 방향으로 자연스럽게 끌고 올라오며 타겟팅 베지어 화살표 표시 (가상 비율 스케일 보정)
     ds.cardEl.style.transform = `translate(${dx * 0.45}px, ${Math.min(-24, dy * 0.65)}px) rotate(${Math.max(-14, Math.min(14, dx * 0.04))}deg) scale(1.12)`;
 
     const appRect = document.getElementById('screen-combat').getBoundingClientRect();
-    const x1 = ds.originCenterX - appRect.left;
-    const y1 = ds.originCenterY - appRect.top - 30;
-    const x2 = e.clientX - appRect.left;
-    const y2 = e.clientY - appRect.top;
+    const x1 = (ds.originCenterX - appRect.left) / scale;
+    const y1 = (ds.originCenterY - appRect.top) / scale - 30;
+    const x2 = (e.clientX - appRect.left) / scale;
+    const y2 = (e.clientY - appRect.top) / scale;
     const ctrlX = (x1 + x2) * 0.5;
     const ctrlY = Math.min(y1, y2) - 90;
 
@@ -1347,11 +1398,12 @@ export const AppUI = {
     ft.textContent = text;
 
     if (fctLayer && arenaAnchor) {
+      const scale = ViewportManager.getScale();
       const layerRect = fctLayer.getBoundingClientRect();
       const actorRect = arenaAnchor.getBoundingClientRect();
       if (layerRect.width > 0 && actorRect.width > 0) {
-        const rx = (actorRect.left - layerRect.left) + actorRect.width * (Math.random() * 0.42 + 0.29);
-        const ry = (actorRect.top - layerRect.top) + actorRect.height * (Math.random() * 0.28 + 0.16);
+        const rx = ((actorRect.left - layerRect.left) + actorRect.width * (Math.random() * 0.42 + 0.29)) / scale;
+        const ry = ((actorRect.top - layerRect.top) + actorRect.height * (Math.random() * 0.28 + 0.16)) / scale;
         ft.style.left = `${rx}px`;
         ft.style.top = `${ry}px`;
       } else {

@@ -156,9 +156,9 @@ export const SaveManager = {
     return this._writeSlots(slots);
   },
 
-  // 사용자 UI 환경설정 저장 (전투 속도, SFX 음소거 등)
+  // 사용자 UI 환경설정 저장 (전투 속도, SFX 음소거, 화면 비율 모드 등)
   loadPrefs() {
-    const defaults = { sfxEnabled: true, battleSpeed: 1 };
+    const defaults = { sfxEnabled: true, battleSpeed: 1, aspectMode: 'AUTO' };
     const store = safeStorage();
     if (!store) return defaults;
     try {
