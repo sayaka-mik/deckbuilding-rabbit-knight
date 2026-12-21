@@ -1,0 +1,768 @@
+/* ============================================================================
+   [screens.css] 시네마틱 로비 · 세이브 슬롯 · 포털 갈림길 · 보상 쇼케이스 · VN · 도감
+   ============================================================================ */
+
+/* --------------------------------------------------------------------------
+   [1] 시네마틱 타이틀 로비 (#screen-start) — HSR/포켓몬 감성 라이브 배경 + 2열 허브
+   -------------------------------------------------------------------------- */
+#screen-start {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: #070912;
+}
+
+.lobby-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lobby-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(circle at 30% 52%, rgba(242, 193, 107, 0.12), transparent 44%),
+    radial-gradient(circle at 75% 24%, rgba(122, 162, 247, 0.14), transparent 48%),
+    linear-gradient(180deg, rgba(6, 8, 16, 0.55) 0%, rgba(7, 9, 18, 0.15) 45%, rgba(6, 8, 16, 0.85) 100%);
+  pointer-events: none;
+}
+
+.lobby-shell {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(12px, 1.8vw, 24px) clamp(14px, 3vw, 40px);
+  gap: clamp(10px, 1.8dvh, 20px);
+}
+
+/* 상단 유틸리티 툴바 (도감, 세이브, 패치노트, SFX, BGM) */
+.lobby-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.lobby-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(14, 18, 30, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(242, 193, 107, 0.35);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--fx-yellow);
+  letter-spacing: 0.06em;
+}
+.lobby-brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fx-green);
+  box-shadow: 0 0 8px var(--fx-green);
+}
+.lobby-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* 로비 중앙 2열 스테이지 */
+.lobby-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 1.08fr) minmax(300px, 0.92fr);
+  align-items: center;
+  gap: clamp(18px, 4vw, 56px);
+  width: min(1240px, 100%);
+  margin: 0 auto;
+}
+
+/* 좌측 히어로 비주얼 (토끼기사 스탠딩 + 타이틀 엠블럼 + 진행 현황 배지) */
+.lobby-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1.8dvh, 18px);
+}
+
+.lobby-portrait-stage {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 26px);
+}
+
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+#main-logo-slot {
+  width: clamp(112px, 21dvh, 196px);
+  height: clamp(112px, 21dvh, 196px);
+  flex-shrink: 0;
+  border-radius: 22px;
+  border: 1.5px solid rgba(242, 193, 107, 0.45);
+  background-color: rgba(15, 19, 34, 0.72);
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text-sub);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.65),
+    0 0 42px rgba(122, 162, 247, 0.18),
+    inset 0 0 28px rgba(242, 193, 107, 0.08);
+  animation: hero-float 4.2s ease-in-out infinite;
+}
+
+.lobby-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lobby-eyebrow {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fx-yellow);
+}
+.lobby-title {
+  font-size: clamp(26px, 3.8vw, 46px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 10%, #bcd0ff 95%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 20px rgba(122, 162, 247, 0.25));
+}
+.lobby-korean-sub {
+  font-size: clamp(13px, 1.4vw, 16px);
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+/* 현재 모험 상태 요약 카드 */
+.lobby-status-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(14, 18, 32, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-main);
+  line-height: 1.5;
+}
+
+/* 우측 출정 명령 카드 (HSR 대형 배너 CTA 스타일) */
+.lobby-cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.8dvh, 14px);
+  width: 100%;
+}
+
+.lobby-cta-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: clamp(14px, 2.4dvh, 22px) clamp(16px, 2.2vw, 24px);
+  border-radius: var(--radius-lg);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: linear-gradient(135deg, rgba(28, 36, 62, 0.9), rgba(16, 20, 34, 0.92));
+  backdrop-filter: blur(10px);
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.lobby-cta-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.06), transparent 55%);
+  pointer-events: none;
+}
+.lobby-cta-card:hover {
+  transform: translateX(4px) translateY(-2px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.lobby-cta-card.cta-continue {
+  border-color: rgba(242, 193, 107, 0.85);
+  background: linear-gradient(135deg, rgba(72, 52, 24, 0.92) 0%, rgba(28, 22, 34, 0.94) 100%);
+  box-shadow: 0 10px 30px rgba(242, 193, 107, 0.18);
+}
+.lobby-cta-card.cta-continue:hover {
+  border-color: #ffe3a8;
+  box-shadow: 0 14px 38px rgba(242, 193, 107, 0.3);
+}
+
+.lobby-cta-card.cta-rogue {
+  border-color: rgba(255, 107, 134, 0.65);
+  background: linear-gradient(135deg, rgba(64, 24, 42, 0.88) 0%, rgba(20, 18, 34, 0.94) 100%);
+}
+.lobby-cta-card.cta-rogue:hover {
+  border-color: var(--fx-red);
+  box-shadow: 0 14px 36px rgba(255, 107, 134, 0.22);
+}
+
+.lobby-cta-card.cta-story {
+  border-color: rgba(111, 212, 255, 0.55);
+  background: linear-gradient(135deg, rgba(20, 44, 68, 0.88) 0%, rgba(16, 20, 36, 0.94) 100%);
+}
+.lobby-cta-card.cta-story:hover {
+  border-color: var(--fx-blue);
+  box-shadow: 0 14px 36px rgba(111, 212, 255, 0.22);
+}
+
+.cta-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.cta-icon-box {
+  width: clamp(42px, 6dvh, 54px);
+  height: clamp(42px, 6dvh, 54px);
+  border-radius: 14px;
+  background: rgba(8, 10, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(20px, 2.8dvh, 26px);
+  flex-shrink: 0;
+}
+.cta-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cta-title {
+  font-size: clamp(14.5px, 1.6vw, 18px);
+  font-weight: 900;
+  color: #fff;
+}
+.cta-desc {
+  font-size: clamp(11px, 1.1vw, 12.5px);
+  color: var(--text-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cta-arrow {
+  font-size: 20px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   [2] 포켓몬식 멀티 슬롯 세이브 & 자동저장 화면 (#screen-save)
+   -------------------------------------------------------------------------- */
+.save-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.autosave-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(24, 48, 38, 0.72), rgba(16, 22, 36, 0.9));
+  border: 1px solid rgba(126, 231, 135, 0.45);
+}
+
+.save-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.save-slot-card {
+  background: linear-gradient(180deg, rgba(28, 34, 56, 0.92), rgba(17, 21, 36, 0.96));
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 164px;
+}
+.save-slot-card.occupied {
+  border-color: rgba(242, 193, 107, 0.55);
+}
+.save-slot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.save-slot-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-main);
+}
+.save-stat-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.72);
+  border: 1px solid rgba(112, 128, 178, 0.3);
+}
+.save-slot-actions {
+  display: flex;
+  gap: 6px;
+}
+.save-slot-actions button {
+  flex: 1;
+  padding: 7px 8px;
+  font-size: 11.5px;
+}
+
+/* 접이식 고급 텍스트 기록장 (파워유저 하위호환) */
+.advanced-save-box {
+  background: rgba(12, 15, 25, 0.85);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+}
+.advanced-save-box summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-sub);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.advanced-save-inner {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+textarea.notepad {
+  width: 100%;
+  height: 180px;
+  background: #080a12;
+  color: var(--fx-green);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  user-select: text;
+}
+.save-actions {
+  display: flex;
+  gap: 8px;
+  max-width: 420px;
+}
+.save-actions button { flex: 1; }
+
+/* --------------------------------------------------------------------------
+   [3] 갈림길 / 보상 / 캠프 / 호수 (#screen-choice) + Slay the Spire 상단 스탯 바
+   -------------------------------------------------------------------------- */
+.run-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 20, 34, 0.9);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.run-topbar-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.run-topbar-passives {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  max-width: 52%;
+}
+
+.choice-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.choice-subtitle {
+  font-size: 12.5px;
+  color: var(--text-sub);
+  line-height: 1.4;
+}
+
+/* 기본 다열 목록 */
+.scroll-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 4px 4px 12px 2px;
+}
+
+/* 갈림길 대형 포털 노드 카드 레이아웃 */
+.scroll-list[data-layout="nodes"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  align-content: center;
+  gap: clamp(12px, 1.8vw, 20px);
+}
+.node-portal-card {
+  position: relative;
+  overflow: hidden;
+  width: clamp(185px, 20vw, 250px);
+  min-height: clamp(190px, 34dvh, 270px);
+  padding: 18px 16px;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--border-strong);
+  background: linear-gradient(180deg, rgba(28, 34, 56, 0.92) 0%, rgba(13, 16, 28, 0.96) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.node-portal-card::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140%;
+  height: 75%;
+  background: radial-gradient(circle, var(--node-glow, rgba(122, 162, 247, 0.25)), transparent 68%);
+  pointer-events: none;
+}
+.node-portal-card:hover:not(.is-disabled) {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 26px var(--node-glow, rgba(122, 162, 247, 0.25));
+}
+.node-portal-card.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.node-portal-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(8, 10, 18, 0.68);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+.node-portal-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  position: relative;
+  z-index: 2;
+}
+.node-portal-title {
+  font-size: 16px;
+  font-weight: 900;
+  position: relative;
+  z-index: 2;
+}
+.node-portal-desc {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  line-height: 1.45;
+  position: relative;
+  z-index: 2;
+}
+
+/* 카드 보상 쇼케이스 (3~4장 가로 전시) */
+.scroll-list[data-layout="cards-showcase"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  gap: 18px;
+}
+
+/* 전체 카드 그리드 (출발 보급 / 별빛 망토) */
+.scroll-list[data-layout="cards-grid"] {
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 14px;
+  justify-items: center;
+}
+
+/* 유물 / 특성 쇼케이스 */
+.scroll-list[data-layout="showcase"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  align-content: center;
+  gap: 16px;
+}
+.showcase-item-card {
+  width: clamp(220px, 26vw, 290px);
+  min-height: 180px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(28, 35, 58, 0.94), rgba(14, 18, 31, 0.96));
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.18s ease;
+}
+.showcase-item-card:hover:not(.is-disabled) {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* 선택지 일반 카드 */
+.list-btn {
+  text-align: left;
+  padding: 13px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(30, 36, 58, 0.92), rgba(20, 24, 40, 0.95));
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.list-btn:hover:not(.is-disabled):not(:disabled) {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+.choice-card {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  cursor: pointer;
+}
+.choice-card.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+.skip-choice-btn {
+  flex-basis: 100%;
+  max-width: 320px;
+  margin: 6px auto 0;
+  justify-content: center;
+  text-align: center;
+}
+
+/* 도감 탭 & 아이템 */
+.codex-tabs {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-bottom: 4px;
+}
+.codex-tab {
+  flex: 0 0 auto;
+  padding: 7px 15px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(18, 22, 36, 0.9);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+}
+.codex-tab.active {
+  background: rgba(122, 162, 247, 0.18);
+  border-color: var(--accent);
+  color: #fff;
+}
+.codex-item {
+  background: linear-gradient(180deg, rgba(28, 34, 54, 0.9), rgba(18, 22, 36, 0.95));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* --------------------------------------------------------------------------
+   [4] 비주얼 노벨 스토리 화면 (#screen-vn)
+   -------------------------------------------------------------------------- */
+.vn-stage-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vn-illust-area {
+  flex: 1;
+  min-height: 0;
+  background:
+    radial-gradient(circle at 50% 65%, rgba(242, 193, 107, 0.14), transparent 52%),
+    linear-gradient(180deg, #0d1224 0%, #171e36 72%, #0c0f1b 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 14px 16px 0;
+  overflow: hidden;
+  position: relative;
+}
+#vn-sprite-slot {
+  width: clamp(140px, 28dvh, 260px);
+  height: clamp(140px, 28dvh, 260px);
+  background-size: contain;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text-sub);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+}
+.vn-textbox {
+  min-height: clamp(106px, 24dvh, 174px);
+  background: linear-gradient(180deg, rgba(14, 18, 32, 0.94), rgba(9, 12, 22, 0.98));
+  border: 1.5px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 16px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+.vn-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.vn-choice-btn {
+  text-align: left;
+  background: rgba(30, 38, 66, 0.92);
+  border: 1px solid var(--fx-yellow);
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+/* 출발 보급 카드 선택 팝업 연출 */
+@keyframes draft-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  25% { opacity: 1; transform: translate(-50%, -55%) scale(1.15); }
+  80% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -65%) scale(1); }
+}
+.draft-picked {
+  border-color: var(--fx-green) !important;
+  box-shadow: 0 0 24px rgba(126, 231, 135, 0.55) !important;
+}
+.draft-pop-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--fx-green);
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+  animation: draft-pop 0.3s ease-out forwards;
+}
+
+/* --------------------------------------------------------------------------
+   [5] 반응형 보정
+   -------------------------------------------------------------------------- */
+@media (max-height: 480px) {
+  .lobby-shell { padding: 8px 14px; gap: 6px; }
+  #main-logo-slot { width: 88px; height: 88px; border-radius: 14px; }
+  .lobby-title { font-size: 24px; }
+  .lobby-status-card { padding: 7px 10px; font-size: 11px; }
+  .lobby-cta-card { padding: 9px 12px; }
+  .cta-icon-box { width: 34px; height: 34px; font-size: 18px; }
+  .node-portal-card { min-height: 150px; padding: 12px 10px; gap: 6px; }
+  .node-portal-icon { width: 44px; height: 44px; font-size: 22px; }
+}
+
+@media (max-width: 760px) {
+  .save-slots-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .lobby-main { grid-template-columns: 1fr; align-content: center; gap: 14px; }
+  .scroll-list { grid-template-columns: 1fr; }
+}

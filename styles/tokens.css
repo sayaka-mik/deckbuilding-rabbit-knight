@@ -1,0 +1,68 @@
+/* ============================================================================
+   [tokens.css] 전역 색상 · 메탈릭/글래스 머티리얼 · 모바일 친화 대형 터치 토큰
+   ============================================================================ */
+:root {
+  /* 딥 나이트 & 메탈릭 슬레이트 팔레트 */
+  --bg-outer: #05060b;
+  --bg-app: #0b0d17;
+  --bg-panel: #131726;
+  --bg-panel-glass: rgba(14, 18, 30, 0.8);
+  --bg-panel-strong: rgba(16, 20, 34, 0.94);
+  --bg-card: #1d2236;
+  --bg-card-hover: #262d47;
+
+  --border: rgba(112, 128, 178, 0.36);
+  --border-strong: rgba(154, 174, 232, 0.6);
+  --border-gold: rgba(232, 187, 108, 0.72);
+
+  --text-main: #edf1ff;
+  --text-sub: #a3aed6;
+  --text-dim: #6e79a0;
+  --accent: #7aa2f7;
+
+  /* 5색 전투 피드백 (고유 규칙 의미 유지) */
+  --fx-red: #ff6b86;    /* 피해 / 공격 / 보스 */
+  --fx-green: #7ee787;  /* 회복 / 활력 / 캠프 */
+  --fx-purple: #c59bff; /* 디버프 / 엘리트 */
+  --fx-blue: #6fd4ff;   /* 버프 / 방어도 / 마법 / 특성 */
+  --fx-yellow: #f2c16b; /* 유물 / 의념 / 별빛 / 강조 */
+
+  /* 카드 프레임 전용 그라데이션 */
+  --card-atk-top: #521f31;
+  --card-atk-mid: #2a1625;
+  --card-atk-bot: #170e18;
+  --card-atk-edge: #e96a82;
+
+  --card-mag-top: #1a3b5a;
+  --card-mag-mid: #15253e;
+  --card-mag-bot: #0f1628;
+  --card-mag-edge: #68cbff;
+
+  --card-tok-top: #3c1e52;
+  --card-tok-mid: #221536;
+  --card-tok-bot: #140e22;
+  --card-tok-edge: #c294ff;
+
+  /* 레이아웃 & 반응형 크기 (모바일 터치 가독성 대폭 상향) */
+  --app-max-w: 1680px;
+  --screen-pad: clamp(10px, 1.5vw, 20px);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+
+  /* 손패 카드 크기: PC·모바일 가로 모두 한눈에 읽히고 터치하기 쉽게 확대 */
+  --card-w: clamp(134px, 14.5vw, 178px);
+  --card-h: clamp(178px, 28dvh, 232px);
+
+  /* z-index 계층 (카드를 들 때 어떤 요소에도 가려지거나 잘리지 않도록 상위 보장) */
+  --z-stage: 1;
+  --z-arena: 10;
+  --z-hud: 25;
+  --z-hand-dock: 35;
+  --z-target-svg: 55;
+  --z-fct: 60;
+  --z-banner: 65;
+  --z-overlay: 75;
+  --z-drag-card: 90;
+  --z-modal: 110;
+}
