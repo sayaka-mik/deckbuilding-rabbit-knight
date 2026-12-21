@@ -426,7 +426,8 @@ export function buildNaturalField(THREE, theme) {
 /**
  * 매 프레임 자연 필드 애니메이션(호수 일렁임, 풀/갈대 흔들림, 성좌 공전) 갱신
  */
-export function updateNaturalField(animated, dt, elapsed) {
+export function updateNaturalField(target, dt, elapsed) {
+  const animated = target?.animated || target;
   if (!animated) return;
 
   if (animated.waterMesh) {
@@ -440,16 +441,22 @@ export function updateNaturalField(animated, dt, elapsed) {
     pos.needsUpdate = true;
   }
 
-  for (const obj of animated.swayObjects) {
-    const { phase = 0, amp = 0.06 } = obj.userData || {};
-    obj.rotation.z = Math.sin(elapsed * 1.9 + phase) * amp;
+  if (Array.isArray(animated.swayObjects)) {
+    for (const obj of animated.swayObjects) {
+      const { phase = 0, amp = 0.06 } = obj.userData || {};
+      obj.rotation.z = Math.sin(elapsed * 1.9 + phase) * amp;
+    }
   }
 
-  for (const item of animated.orbitObjects) {
-    item.obj.rotation[item.axis] += dt * item.speed;
+  if (Array.isArray(animated.orbitObjects)) {
+    for (const item of animated.orbitObjects) {
+      item.obj.rotation[item.axis] += dt * item.speed;
+    }
   }
 
-  for (const p of animated.pulseMaterials) {
-    p.mat.opacity = p.base + Math.sin(elapsed * 2.1) * p.amp;
+  if (Array.isArray(animated.pulseMaterials)) {
+    for (const p of animated.pulseMaterials) {
+      p.mat.opacity = p.base + Math.sin(elapsed * 2.1) * p.amp;
+    }
   }
 }

@@ -281,8 +281,8 @@ export class VNStage {
     this.elapsed += dt;
 
     // 1. 자연 필드 애니메이션 (물결·바람·마법진 등)
-    if (this.fieldHandle) {
-      updateNaturalField(this.fieldHandle, this.elapsed, dt);
+    if (this.fieldHandle?.animated) {
+      updateNaturalField(this.fieldHandle.animated, dt, this.elapsed);
     }
 
     // 2. 대기 입자 부드러운 부유
