@@ -379,7 +379,7 @@ export const RogueManager = {
       );
     } else {
       const bossIn = 10 - (this.state.floor % 10 || 10);
-      const bossHint = bossIn === 0 ? '👑 보스 결전 층!' : `보스까지 ${bossIn}층`;
+      const bossHint = bossIn === 0 ? '보스 결전 층!' : `보스까지 ${bossIn}층`;
       AppUI.setChoiceScreen(
         `🧭 ${this.state.floor}층 갈림길`,
         `${bossHint} · 다음 여정을 선택하십시오.`,
@@ -635,15 +635,32 @@ export const RogueManager = {
               title: `🔄 ${anchorFloor}층 체크포인트에서 다시 도전`,
               desc: `HP ${this.state.hp}/${this.state.maxHp} · 덱 ${this.state.deck.length}장 상태로 몽중몽 허브로 복귀합니다.`,
               borderColor: 'var(--fx-yellow)',
+              iconName: 'sword',
               onClick: () => this.enterHubForCurrentFloor()
             },
             {
               title: '🏠 타이틀로 돌아가기',
               desc: '복구된 체크포인트 세이브를 유지한 채 로비로 이동합니다.',
               borderColor: 'var(--border)',
+              iconName: 'home',
               onClick: () => AppUI.returnToLobby()
             }
-          ]
+          ],
+          {
+            layout: 'run-result',
+            resultMeta: {
+              variant: 'dream-retry',
+              isDream: true,
+              floor: anchorFloor,
+              dreamStars: this.state.dreamStars,
+              deckCount: this.state.deck.length,
+              relicCount: this.state.relics.length,
+              traitCount: this.state.traits.length,
+              hitTakenCount: this.state.hitTakenCount,
+              deathCause: `${this.state.deathCause} · 체크포인트(${anchorFloor}층) 복구 완료`,
+              runLog: [...this.state.runLog]
+            }
+          }
         );
         return;
       }
@@ -654,8 +671,22 @@ export const RogueManager = {
       AppUI.mode = 'ROGUE_HUB';
       AppUI.go('screen-choice');
       AppUI.setChoiceScreen('💀 기사도 등반 실패', `${this.state.deathCause}에 의해 쓰러졌습니다.`, [
-        { title: '🏠 타이틀로 돌아가기', desc: '세이브를 정리하고 메인 화면으로 이동합니다.', borderColor: 'var(--fx-red)', onClick: () => AppUI.returnToLobby() }
-      ]);
+        { title: '🏠 타이틀로 돌아가기', desc: '세이브를 정리하고 메인 화면으로 이동합니다.', borderColor: 'var(--fx-red)', iconName: 'home', onClick: () => AppUI.returnToLobby() }
+      ], {
+        layout: 'run-result',
+        resultMeta: {
+          variant: 'defeat',
+          isDream: false,
+          floor: this.state.floor,
+          maxFloor: this.NORMAL_MAX_FLOOR,
+          deckCount: this.state.deck.length,
+          relicCount: this.state.relics.length,
+          traitCount: this.state.traits.length,
+          hitTakenCount: this.state.hitTakenCount,
+          deathCause: this.state.deathCause,
+          runLog: [...this.state.runLog]
+        }
+      });
       return;
     }
 
@@ -876,10 +907,27 @@ export const RogueManager = {
         {
           title: '💾 세이브 보존 후 로비로 이동',
           desc: '추후 보스가 추가되면 현재 스펙 그대로 다음 층부터 이어서 등반할 수 있습니다.',
-          borderColor: 'var(--accent)',
+          borderColor: 'var(--df-gold-bright)',
+          iconName: 'home',
           onClick: () => AppUI.returnToLobby()
         }
-      ]
+      ],
+      {
+        layout: 'run-result',
+        resultMeta: {
+          variant: 'victory',
+          isDream: this.isDreamMode(),
+          floor: this.state.floor,
+          maxFloor,
+          dreamStars: this.state.dreamStars,
+          deckCount: this.state.deck.length,
+          relicCount: this.state.relics.length,
+          traitCount: this.state.traits.length,
+          hitTakenCount: this.state.hitTakenCount,
+          deathCause: `${maxFloor}층 돌파 완료 · HP ${this.state.hp}/${this.state.maxHp} 상태로 세이브 보존`,
+          runLog: [...this.state.runLog]
+        }
+      }
     );
   }
 };

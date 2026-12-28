@@ -18,6 +18,7 @@ import { StorySequencer } from '../game/storySequencer.js';
 import { renderGameCardHtml, renderCollectibleCardHtml, summarizeEnemyIntent } from './cardRenderer.js';
 import { getCategorySvgIcon, getCardArchetypeKey } from './iconLibrary.js';
 import { LobbyBackdrop } from './lobbyBackdrop.js';
+import { NonCombatViews } from './nonCombatViews.js';
 
 /**
  * ============================================================================
@@ -472,7 +473,7 @@ export const AppUI = {
       CombatEvents.emit('vn:exit', {});
     }
     if (this.lobbyBackdrop) {
-      this.lobbyBackdrop.setActive(screenId === 'screen-start');
+      this.lobbyBackdrop.setActive(screenId !== 'screen-combat' && screenId !== 'screen-vn');
     }
     if (screenId === 'screen-start' || screenId === 'screen-save' || screenId === 'screen-story-list') {
       this.refreshSaveTextarea();
@@ -995,7 +996,7 @@ export const AppUI = {
         <div class="codex-item" style="border-left: 3px solid ${isLatest ? 'var(--fx-green)' : 'var(--accent)'};">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <strong style="color:${isLatest ? 'var(--fx-green)' : 'var(--fx-yellow)'}; font-size:13px;">${p.version}</strong>
-            ${isLatest ? '<span style="font-size:10px; color:var(--fx-green); border:1px solid var(--fx-green); border-radius:999px; padding:1px 7px;">LATEST</span>' : ''}
+            ${isLatest ? '<span class="patch-latest-badge">LATEST</span>' : ''}
           </div>
           <div style="font-size:12.5px; font-weight:bold; color:var(--text-main); margin-top:2px;">${p.title}</div>
           ${descHtml}
@@ -1030,20 +1031,13 @@ export const AppUI = {
 
   renderLobbyLists() {
     const listEl = document.getElementById('story-chapter-list');
-    let clearCount = 0;
-    listEl.innerHTML = StoryDB.map(ch => {
-      const isCleared = SaveLedger.get(ch.saveClearKey) === true;
-      if (isCleared) clearCount += 1;
-      return `
-        <button class="list-btn" onclick="StorySequencer.startChapter('${ch.id}')">
-          <div>
-            <strong style="font-size:14.5px; color:#fff;">${ch.title}</strong>
-            <div style="font-size:11.5px; color:var(--text-sub); margin-top:3px;">카드 시너지 체험 &amp; 스토리 전투 에피소드</div>
-          </div>
-          <span style="color:${isCleared ? 'var(--fx-green)' : 'var(--accent)'}; font-size:11.5px; font-weight:800;">${isCleared ? '✓ CLEAR' : '▶ 진입'}</span>
-        </button>
-      `;
-    }).join('');
+    const summaryEl = document.getElementById('story-progress-summary');
+    const clearCount = NonCombatViews.renderStoryChapterList(
+      listEl,
+      summaryEl,
+      StoryDB,
+      (ch) => SaveLedger.get(ch.saveClearKey) === true
+    );
 
     const storyDesc = document.getElementById('story-cta-desc');
     if (storyDesc) {
@@ -1136,11 +1130,18 @@ export const AppUI = {
   },
 
   setChoiceScreen(headerTitle, subtitle, items, options = {}) {
+    const choiceScreenEl = document.getElementById('screen-choice');
+    const theme = NonCombatViews.resolveChoiceTheme(headerTitle, options);
+    if (choiceScreenEl) {
+      choiceScreenEl.dataset.choiceTheme = theme;
+      choiceScreenEl.classList.toggle('is-run-result', options.layout === 'run-result');
+    }
+
     document.getElementById('choice-header-title').textContent = headerTitle;
     document.getElementById('choice-subtitle').textContent = subtitle;
     this.renderChoiceTopBar();
 
-    this.choiceContext = { items, options };
+    this.choiceContext = { headerTitle, subtitle, items, options };
     if (!options.enableCardFilters) {
       this.choiceFilter = { archetype: 'ALL', type: 'ALL' };
     }
@@ -1255,6 +1256,18 @@ export const AppUI = {
     const listEl = document.getElementById('choice-list');
     listEl.innerHTML = '';
     listEl.dataset.layout = options.layout || '';
+    listEl.dataset.itemCount = String(visibleItems.length);
+
+    // 3A: 등반 실패 / 몽중몽 회귀 / 최고층 돌파 전용 결과 화면 위임
+    if (options.layout === 'run-result') {
+      NonCombatViews.renderRunResultView(listEl, {
+        headerTitle: this.choiceContext.headerTitle,
+        subtitle: this.choiceContext.subtitle,
+        items: visibleItems,
+        resultMeta: options.resultMeta || {}
+      });
+      return;
+    }
 
     const nodeGlowMap = {
       NORMAL: 'rgba(122, 162, 247, 0.34)',
@@ -1297,30 +1310,21 @@ export const AppUI = {
 
       const grid = document.createElement('div');
       grid.className = 'sanctuary-grid';
-      gridItems.forEach(item => grid.appendChild(this._createChoiceItemEl(item, nodeGlowMap)));
+      gridItems.forEach(item => grid.appendChild(this._createChoiceItemEl(item, nodeGlowMap, options)));
       listEl.appendChild(grid);
       return;
     }
 
     visibleItems.forEach(item => {
-      listEl.appendChild(this._createChoiceItemEl(item, nodeGlowMap));
+      listEl.appendChild(this._createChoiceItemEl(item, nodeGlowMap, options));
     });
   },
 
-  _createChoiceItemEl(item, nodeGlowMap) {
+  _createChoiceItemEl(item, nodeGlowMap, options = {}) {
     let el;
 
     if (item.kind === 'PATH') {
-      el = document.createElement('div');
-      el.className = `node-portal-card ${item.disabled ? 'is-disabled' : ''}`;
-      el.style.borderColor = item.borderColor || 'var(--border)';
-      el.style.setProperty('--node-glow', nodeGlowMap[item.nodeType] || 'rgba(122,162,247,0.3)');
-      el.innerHTML = `
-        <div class="node-portal-badge" style="color:${item.borderColor || '#fff'};">${item.badge || ''}</div>
-        <div class="node-portal-icon">${getCategorySvgIcon(item.nodeType || 'NORMAL', '', 38)}</div>
-        <div class="node-portal-title" style="color:${item.borderColor || '#fff'};">${item.title}</div>
-        <div class="node-portal-desc">${item.desc}</div>
-      `;
+      el = NonCombatViews.createNodePortalEl(item, nodeGlowMap);
     } else if (item.kind === 'CARD' && item.cardData) {
       el = document.createElement('div');
       el.className = `reward-card-wrap ${item.disabled ? 'is-disabled' : ''}`;
@@ -1332,26 +1336,25 @@ export const AppUI = {
         footerRight: item.removeMode ? `#${item.cardData.id}` : `보유 ${item.copies ?? 0}/3`
       });
     } else if (item.kind === 'RELIC' || item.kind === 'TRAIT') {
-      el = document.createElement('div');
-      el.innerHTML = renderCollectibleCardHtml({
-        category: item.kind,
-        seedKey: `${item.kind}_${item.id || item.title}`,
-        code: item.badge || item.kind,
-        badge: item.kind === 'RELIC' ? '유물' : '특성',
-        title: item.title,
-        desc: item.desc,
-        footerLeft: '클릭하여 선택',
-        extraClass: item.disabled ? '' : 'clickable'
-      });
-      el = el.firstElementChild;
+      // 2A: 보상/초기 특성 선택(showcase)은 가로형 성물 배너, 호수 제거(sanctuary)는 기존 2열 그리드 카드 유지
+      if (options.layout === 'showcase') {
+        el = NonCombatViews.createRelicTraitBannerEl(item);
+      } else {
+        el = document.createElement('div');
+        el.innerHTML = renderCollectibleCardHtml({
+          category: item.kind,
+          seedKey: `${item.kind}_${item.id || item.title}`,
+          code: item.badge || item.kind,
+          badge: item.kind === 'RELIC' ? '유물' : '특성',
+          title: item.title,
+          desc: item.desc,
+          footerLeft: '클릭하여 선택',
+          extraClass: item.disabled ? '' : 'clickable'
+        });
+        el = el.firstElementChild;
+      }
     } else {
-      el = document.createElement('div');
-      el.className = `list-btn choice-card ${item.disabled ? 'is-disabled' : ''}`;
-      el.style.borderColor = item.borderColor || 'var(--border)';
-      el.innerHTML = `
-        <strong style="color:${item.borderColor || 'var(--text-main)'}; font-size:13.5px;">${item.title}</strong>
-        <span style="font-size:11.5px; color:var(--text-sub); line-height:1.35;">${item.desc}</span>
-      `;
+      el = NonCombatViews.createChoiceActionCardEl(item, false);
     }
 
     if (!item.disabled && item.onClick) {

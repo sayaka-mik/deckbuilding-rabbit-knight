@@ -65,12 +65,8 @@ export class LobbyBackdrop {
 
   _tick(now) {
     if (!this.running) return;
-    if (this.screenEl && !this.screenEl.classList.contains('active')) {
-      this.running = false;
-      this.rafId = null;
-      return;
-    }
-
+    // 비전투 전 화면(로비·보상·갈림길·패배·세이브·스토리목록·도감·패치노트)에서 부드럽게 가동,
+    // Three.js가 활성화되는 전투(#screen-combat)/VN(#screen-vn)에서는 setActive(false)로 자동 정지
     this.rafId = requestAnimationFrame(this._tick);
     const ctx = this.ctx;
     const w = this.w || 1280;
