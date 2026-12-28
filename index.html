@@ -56,42 +56,39 @@
   <div id="ui-toast" class="ui-toast"></div>
 
   <!-- =========================================================================
-       [화면 1] 시네마틱 타이틀 로비 (HSR + Pokémon 감성 라이브 배경 & 출정 허브)
+       [화면 1] 다크 판타지 타이틀 로비 (5단계 개편 — 주인공 키 비주얼 · 세리프 로고 · 1/2순위 CTA)
        ========================================================================= -->
   <div id="screen-start" class="screen active">
+    <div class="lobby-key-visual" aria-hidden="true">
+      <div class="lobby-key-aura"></div>
+      <img class="lobby-key-img" src="./assets/knight.png" alt="토끼기사">
+      <div class="lobby-key-fade"></div>
+    </div>
     <div class="lobby-vignette"></div>
 
     <div class="lobby-shell">
-      <!-- 상단 유틸리티 바 (보조 메뉴를 깔끔하게 분리) -->
+      <!-- 상단 컴팩트 1줄 유틸리티 바 (도감 · 세이브 · 패치노트 · 설정) -->
       <div class="lobby-topbar">
-        <div class="lobby-brand-pill">
-          <span class="lobby-brand-dot"></span>
-          <span>SIR MAD BOOMER · v1.23</span>
-        </div>
         <div class="lobby-tools">
-          <button class="pill-btn" onclick="AppUI.openCodex('CARD')"><span class="ui-ico" data-ui-icon="book"></span> 도감</button>
-          <button class="pill-btn" onclick="AppUI.go('screen-save')"><span class="ui-ico" data-ui-icon="save"></span> 세이브 슬롯</button>
-          <button class="pill-btn" onclick="AppUI.openPatchNotes()"><span class="ui-ico" data-ui-icon="patch"></span> 패치노트</button>
-          <button id="btn-sfx-toggle" class="pill-btn active" onclick="AppUI.toggleSfx()"><span class="ui-ico" data-ui-icon="audioOn"></span> 효과음: ON</button>
-          <button id="btn-bgm-toggle" class="pill-btn" onclick="AppUI.toggleBgm()"><span class="ui-ico" data-ui-icon="audioOff"></span> BGM: OFF</button>
-          <button class="pill-btn" onclick="AppUI.openAudioModal()"><span class="ui-ico" data-ui-icon="mixer"></span> 음량</button>
-          <button id="btn-aspect-lobby" class="pill-btn" onclick="AppUI.cycleAspectMode()">자동(9:16)</button>
-          <button id="btn-fullscreen-lobby" class="pill-btn" onclick="AppUI.toggleFullscreen()"><span class="ui-ico" data-ui-icon="fullscreen"></span> 전체화면</button>
+          <button class="pill-btn" onclick="AppUI.openCodex('CARD')"><span class="ui-ico" data-ui-icon="book" data-ui-size="13"></span> 도감</button>
+          <button class="pill-btn" onclick="AppUI.go('screen-save')"><span class="ui-ico" data-ui-icon="save" data-ui-size="13"></span> 세이브</button>
+          <button class="pill-btn" onclick="AppUI.openPatchNotes()"><span class="ui-ico" data-ui-icon="patch" data-ui-size="13"></span> 패치노트</button>
+          <button id="btn-lobby-settings" class="pill-btn is-settings-btn" onclick="AppUI.openAudioModal()"><span class="ui-ico" data-ui-icon="gear" data-ui-size="13"></span> 설정</button>
         </div>
       </div>
 
-      <!-- 중앙 2열 히어로 & 출정 카드 -->
+      <!-- 하단 집중형 다크 판타지 타이틀 로고 & CTA 스택 (상단~중앙은 키 비주얼 개방) -->
       <div class="lobby-main">
         <div class="lobby-hero">
-          <div class="lobby-portrait-stage">
-            <div id="main-logo-slot">[토끼기사]</div>
-            <div class="lobby-title-block">
-              <div class="lobby-eyebrow">Rabbit Knight · Deckbuilding</div>
-              <h1 class="lobby-title">Sir Mad Boomer</h1>
-              <div class="lobby-korean-sub">토끼기사: 미친 꼰대 경</div>
-            </div>
+          <div class="lobby-title-block">
+            <div class="lobby-eyebrow">RABBIT KNIGHT · DECKBUILDING</div>
+            <div class="lobby-ornament" aria-hidden="true"><span></span><i></i><span></span></div>
+            <h1 class="lobby-title">Sir Mad Boomer</h1>
+            <div class="lobby-ornament" aria-hidden="true"><span></span><i></i><span></span></div>
+            <div class="lobby-korean-sub">토끼기사 : 미친 꼰대 경</div>
           </div>
-          <div id="start-subtitle" class="lobby-status-card">자동 저장 준비 완료 · 출정할 모드를 선택하십시오.</div>
+          <!-- appUI.js 하위 호환용 숨김 슬롯 (중복 안내 바 시각 제거) -->
+          <div id="start-subtitle" class="hidden" aria-hidden="true"></div>
         </div>
 
         <div class="lobby-cta-stack">
@@ -103,31 +100,33 @@
                 <span id="continue-cta-desc" class="cta-desc">자동 저장된 여정으로 즉시 복귀</span>
               </div>
             </div>
-            <span class="cta-arrow">▸</span>
+            <span class="cta-arrow"><span class="ui-ico" data-ui-icon="chevronRight" data-ui-size="18"></span></span>
           </button>
 
           <button class="lobby-cta-card cta-rogue" onclick="RogueManager.startNewRun()">
             <div class="cta-left">
-              <div class="cta-icon-box"><span class="ui-ico" data-ui-icon="castle" data-ui-size="22"></span></div>
+              <div class="cta-icon-box"><span class="ui-ico" data-ui-icon="castle" data-ui-size="20"></span></div>
               <div class="cta-copy">
                 <span class="cta-title">새 기사도 출정</span>
-                <span class="cta-desc">로그라이크 덱빌딩 · 50층 등반 &amp; 몽중몽 별빛 회수</span>
+                <span class="cta-desc">50층 로그라이크 등반 · 몽중몽 별빛 회수</span>
               </div>
             </div>
-            <span class="cta-arrow">▸</span>
+            <span class="cta-arrow"><span class="ui-ico" data-ui-icon="chevronRight" data-ui-size="17"></span></span>
           </button>
 
           <button class="lobby-cta-card cta-story" onclick="AppUI.go('screen-story-list')">
             <div class="cta-left">
-              <div class="cta-icon-box"><span class="ui-ico" data-ui-icon="book" data-ui-size="22"></span></div>
+              <div class="cta-icon-box"><span class="ui-ico" data-ui-icon="book" data-ui-size="20"></span></div>
               <div class="cta-copy">
                 <span class="cta-title">스토리 모드</span>
                 <span id="story-cta-desc" class="cta-desc">토끼굴의 여명 · 튜토리얼 겸 본편 에피소드</span>
               </div>
             </div>
-            <span class="cta-arrow">›</span>
+            <span class="cta-arrow"><span class="ui-ico" data-ui-icon="chevronRight" data-ui-size="17"></span></span>
           </button>
         </div>
+
+        <div class="lobby-version-mark">v1.23</div>
       </div>
     </div>
   </div>
@@ -233,8 +232,14 @@
         </div>
       </div>
 
-      <!-- [Layer 1.5] 2D 타격·참격·피격 비네팅 오버레이 호스트 (4단계 연출 확장 지점) -->
+      <!-- [Layer 1.2] 지속 환경 필터 오버레이 (044 성광 테두리 · 030 서리 비네팅 · 047 2D 빗줄기 폴백) -->
+      <div id="pov-env-overlay" class="pov-env-overlay" aria-hidden="true"></div>
+
+      <!-- [Layer 1.5] 2D 타격·참격·반격·방패·피격 비네팅 오버레이 호스트 -->
       <div id="pov-vfx-overlay" class="pov-vfx-overlay"></div>
+
+      <!-- [4단계: Tier 2 필살/대마법 사선 일러스트 슬라이드인 컷인 호스트] -->
+      <div id="pov-tier2-cutin" class="pov-tier2-cutin" aria-hidden="true"></div>
 
       <!-- [3단계: 좌상단 직전 사용 카드 미니 썸네일 & 2단 포커스 확대 카드 프리뷰] -->
       <div id="pov-last-played-card" class="pov-last-played-card" aria-hidden="true"></div>
@@ -524,13 +529,15 @@
     </div>
   </div>
 
-  <!-- [모달 3] 사운드 볼륨 믹서 팝업 -->
+  <!-- [모달 3] 통합 환경 설정 모달 (사운드 ON/OFF · 음량 믹서 · 전체화면 통합, 540×960 내부 고정) -->
   <div id="modal-audio" class="modal-overlay" onclick="AppUI.toggleModal('modal-audio', false)">
-    <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-card settings-modal-card" onclick="event.stopPropagation()">
       <div class="screen-header">
-        <strong class="screen-header-title"><span class="ui-ico" data-ui-icon="mixer" data-ui-size="15"></span> 사운드 음량 설정</strong>
+        <strong class="screen-header-title"><span class="ui-ico" data-ui-icon="gear" data-ui-size="15"></span> 환경 설정</strong>
         <button class="pill-btn" onclick="AppUI.toggleModal('modal-audio', false)">닫기</button>
       </div>
+
+      <div class="settings-section-label">오디오 · 사운드</div>
       <div class="audio-mixer-panel">
         <div class="audio-slider-row">
           <span class="audio-slider-label"><span class="ui-ico" data-ui-icon="audioOn" data-ui-size="12"></span> BGM</span>
@@ -545,12 +552,24 @@
           <button id="btn-audio-sfx-toggle" class="pill-btn active" onclick="AppUI.toggleSfx()">ON</button>
         </div>
         <div class="audio-mixer-footer">
-          <span style="font-size:11.5px; color:var(--text-sub);">설정은 브라우저에 자동 저장됩니다.</span>
+          <span style="font-size:11px; color:var(--text-sub);">설정은 브라우저에 자동 저장됩니다.</span>
           <div style="display:flex; gap:6px;">
             <button class="pill-btn" onclick="AppUI.testSfxSound()"><span class="ui-ico" data-ui-icon="sword" data-ui-size="12"></span> 효과음 테스트</button>
             <button class="pill-btn" onclick="AppUI.resetAudioDefaults()">↺ 기본값</button>
           </div>
         </div>
+      </div>
+
+      <div class="settings-section-label">화면 · 표시</div>
+      <div class="settings-display-panel">
+        <div class="settings-row">
+          <div class="settings-row-copy">
+            <strong>전체화면 모드</strong>
+            <span>브라우저 창을 가득 채워 몰입감 있게 플레이합니다.</span>
+          </div>
+          <button id="btn-fullscreen-lobby" class="pill-btn" onclick="AppUI.toggleFullscreen()"><span class="ui-ico" data-ui-icon="fullscreen" data-ui-size="12"></span> 전체화면</button>
+        </div>
+        <button id="btn-aspect-lobby" class="hidden" onclick="AppUI.cycleAspectMode()">자동(9:16)</button>
       </div>
     </div>
   </div>

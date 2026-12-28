@@ -65,20 +65,62 @@ body.pov-combat-active .portrait-hint-bar {
   overflow: hidden;
 }
 
+/* ── 4단계 적 3상태 강도 이원화 키프레임 ──
+   · 전용 일러 존재(isFallback=0): 절제된 반동·전진으로 포즈 일러스트 선명 보존
+   · 스탠딩 폴백(isFallback=1): 고주파 흔들림·스쿼시&스트레치·돌진 줌인 강화 */
 @keyframes pov-enemy-breathe {
   0%, 100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
   50% { transform: translateY(calc(var(--pov-offset-y, 20.5%) - 0.55%)) scale(calc(var(--pov-scale, 1.21) * 1.012)); }
 }
-@keyframes pov-enemy-hit-basic {
-  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.96)); filter: brightness(1.45); }
-  25% { transform: translate(-10px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 1.03), calc(var(--pov-scale, 1.21) * 0.95)); }
-  55% { transform: translate(8px, var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+@keyframes pov-enemy-hit-dedicated {
+  0% { transform: translate(-5px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.98)); filter: brightness(1.22); }
+  40% { transform: translate(4px, var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1.06); }
   100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
-@keyframes pov-enemy-attack-basic {
-  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.96)); }
-  38% { transform: translateY(calc(var(--pov-offset-y, 20.5%) + 2%)) scale(calc(var(--pov-scale, 1.21) * 1.13)); }
+@keyframes pov-enemy-hit-fallback {
+  0% { transform: translate(-11px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 1.06), calc(var(--pov-scale, 1.21) * 0.93)); filter: brightness(1.65) contrast(1.12); }
+  22% { transform: translate(10px, calc(var(--pov-offset-y, 20.5%) + 0.8%)) scale(calc(var(--pov-scale, 1.21) * 0.95), calc(var(--pov-scale, 1.21) * 1.04)); filter: brightness(1.25); }
+  48% { transform: translate(-7px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 1.02), calc(var(--pov-scale, 1.21) * 0.98)); }
+  74% { transform: translate(4px, var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
+}
+@keyframes pov-enemy-hit-fallback-alt {
+  0% { transform: translate(11px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 1.06), calc(var(--pov-scale, 1.21) * 0.93)); filter: brightness(1.65) contrast(1.12); }
+  22% { transform: translate(-10px, calc(var(--pov-offset-y, 20.5%) + 0.8%)) scale(calc(var(--pov-scale, 1.21) * 0.95), calc(var(--pov-scale, 1.21) * 1.04)); filter: brightness(1.25); }
+  48% { transform: translate(7px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 1.02), calc(var(--pov-scale, 1.21) * 0.98)); }
+  74% { transform: translate(-4px, var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
+}
+@keyframes pov-enemy-attack-dedicated {
+  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+  36% { transform: translateY(calc(var(--pov-offset-y, 20.5%) + 1.2%)) scale(calc(var(--pov-scale, 1.21) * 1.065)); }
   100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+}
+@keyframes pov-enemy-attack-fallback {
+  0% { transform: translateY(calc(var(--pov-offset-y, 20.5%) - 1%)) scale(calc(var(--pov-scale, 1.21) * 0.95)); }
+  34% { transform: translateY(calc(var(--pov-offset-y, 20.5%) + 3%)) scale(calc(var(--pov-scale, 1.21) * 1.15)); filter: brightness(1.14); }
+  66% { transform: translateY(calc(var(--pov-offset-y, 20.5%) + 1%)) scale(calc(var(--pov-scale, 1.21) * 1.06)); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
+}
+@keyframes pov-enemy-flinch {
+  0% { transform: translate(-4px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.985)); filter: saturate(1.25) brightness(0.92); }
+  35% { transform: translate(4px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.99)); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: none; }
+}
+@keyframes pov-enemy-evade {
+  0% { transform: translateX(0) translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); opacity: 1; }
+  35% { transform: translateX(34px) translateY(calc(var(--pov-offset-y, 20.5%) - 0.8%)) scale(calc(var(--pov-scale, 1.21) * 0.98)); opacity: 0.72; }
+  100% { transform: translateX(0) translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); opacity: 1; }
+}
+@keyframes pov-enemy-cast {
+  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
+  42% { transform: translateY(calc(var(--pov-offset-y, 20.5%) - 1.6%)) scale(calc(var(--pov-scale, 1.21) * 1.045)); filter: brightness(1.25); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
+}
+@keyframes pov-enemy-block {
+  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+  30% { transform: translateY(calc(var(--pov-offset-y, 20.5%) - 0.8%)) scale(calc(var(--pov-scale, 1.21) * 0.97)); filter: brightness(1.2); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
 
 .pov-enemy-wrap {
@@ -104,11 +146,36 @@ body.pov-combat-active .portrait-hint-bar {
 .pov-enemy-wrap.is-targeted .pov-enemy-img {
   filter: drop-shadow(0 0 26px rgba(255, 107, 134, 0.85)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.78));
 }
+.pov-enemy-wrap.state-hitstop {
+  animation: none;
+  filter: brightness(2.05) contrast(1.18);
+}
 .pov-enemy-wrap.state-hit {
-  animation: pov-enemy-hit-basic 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-enemy-hit-dedicated 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-wrap.is-fallback-motion.state-hit {
+  animation: pov-enemy-hit-fallback 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-wrap.is-fallback-motion.state-hit.hit-alt {
+  animation: pov-enemy-hit-fallback-alt 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.state-attack {
-  animation: pov-enemy-attack-basic 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-enemy-attack-dedicated 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-wrap.is-fallback-motion.state-attack {
+  animation: pov-enemy-attack-fallback 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-wrap.state-flinch {
+  animation: pov-enemy-flinch 0.28s ease-out;
+}
+.pov-enemy-wrap.state-evade {
+  animation: pov-enemy-evade 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-wrap.state-cast {
+  animation: pov-enemy-cast 0.36s ease-out;
+}
+.pov-enemy-wrap.state-block {
+  animation: pov-enemy-block 0.26s ease-out;
 }
 
 .pov-enemy-img {
@@ -122,16 +189,87 @@ body.pov-combat-active .portrait-hint-bar {
   -webkit-user-drag: none;
 }
 
-/* [Layer 1.5] 2D 오버레이 & 플레이어 피격 붉은 비네팅 */
+/* [Layer 1.2] 지속 환경 필터 오버레이 (044 성광 테두리 · 030 서리 비네팅 · 047 2D 빗줄기 폴백) */
+.pov-env-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+@keyframes pov-env-pulse {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+@keyframes pov-rain-fall {
+  0% { background-position: 0 0, 24px 0; }
+  100% { background-position: -32px 180px, -8px 220px; }
+}
+.pov-env-overlay.env-seeker::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 42px rgba(255, 224, 138, 0.42),
+    inset 0 0 12px rgba(255, 244, 198, 0.55);
+  border: 2px solid rgba(255, 226, 148, 0.48);
+  animation: pov-env-pulse 2.4s ease-in-out infinite;
+}
+.pov-env-overlay.env-frost::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(124, 214, 255, 0.24) 84%, rgba(168, 236, 255, 0.48) 100%);
+  box-shadow: inset 0 0 48px rgba(112, 206, 255, 0.42);
+  animation: pov-env-pulse 2.8s ease-in-out infinite;
+}
+.pov-env-overlay.env-tempest-2d {
+  background-image:
+    repeating-linear-gradient(102deg, transparent 0 26px, rgba(168, 220, 255, 0.16) 26px 27.5px, transparent 27.5px 62px),
+    repeating-linear-gradient(104deg, transparent 0 44px, rgba(200, 236, 255, 0.12) 44px 45px, transparent 45px 96px);
+  background-size: 160px 180px, 210px 220px;
+  animation: pov-rain-fall 0.45s linear infinite;
+}
+
+/* [Layer 1.5] 2D 오버레이 FX & 플레이어 피격/자해/도트 비네팅 & 화면 충격/왜곡 */
 .pov-vfx-overlay {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 42;
   pointer-events: none;
+  overflow: hidden;
 }
 @keyframes pov-player-hit-vignette {
-  0% { box-shadow: inset 0 0 75px rgba(255, 58, 92, 0.82); }
+  0% { box-shadow: inset 0 0 82px rgba(255, 58, 92, 0.86); }
   100% { box-shadow: inset 0 0 0 rgba(255, 58, 92, 0); }
+}
+@keyframes pov-player-selfharm-vignette {
+  0% { box-shadow: inset 0 -46px 64px rgba(255, 68, 102, 0.72); }
+  100% { box-shadow: inset 0 0 0 rgba(255, 68, 102, 0); }
+}
+@keyframes pov-player-dot-vignette {
+  0% { box-shadow: inset 0 0 68px rgba(197, 132, 255, 0.75); }
+  100% { box-shadow: inset 0 0 0 rgba(197, 132, 255, 0); }
+}
+@keyframes pov-stage-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 3px); }
+  55% { transform: translate(4px, -2px); }
+  80% { transform: translate(-2px, 1px); }
+}
+@keyframes pov-stage-shake-heavy {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-7px, 5px); }
+  45% { transform: translate(7px, -4px); }
+  70% { transform: translate(-5px, 3px); }
+  88% { transform: translate(3px, -2px); }
+}
+@keyframes pov-refract-invert {
+  0% { filter: none; }
+  26% { filter: invert(0.88) hue-rotate(155deg) saturate(1.45); }
+  62% { filter: hue-rotate(90deg) contrast(1.18); }
+  100% { filter: none; }
 }
 .pov-stage-frame.player-hit-flash::after {
   content: '';
@@ -139,7 +277,355 @@ body.pov-combat-active .portrait-hint-bar {
   inset: 0;
   z-index: 50;
   pointer-events: none;
-  animation: pov-player-hit-vignette 0.32s ease-out forwards;
+  animation: pov-player-hit-vignette 0.34s ease-out forwards;
+}
+.pov-stage-frame.player-selfharm-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  animation: pov-player-selfharm-vignette 0.32s ease-out forwards;
+}
+.pov-stage-frame.player-dot-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  animation: pov-player-dot-vignette 0.34s ease-out forwards;
+}
+.pov-stage-frame.pov-stage-shake {
+  animation: pov-stage-shake 0.18s ease-out;
+}
+.pov-stage-frame.pov-stage-shake-heavy {
+  animation: pov-stage-shake-heavy 0.26s ease-out;
+}
+.pov-stage-frame.pov-fx-refract {
+  animation: pov-refract-invert 0.42s ease-out;
+}
+
+/* 2D 원샷 이펙트 항목들 */
+@keyframes fx-slash-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--fx-rot, 34deg)) scale(0.55); }
+  22% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--fx-rot, 34deg)) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--fx-rot, 34deg)) scale(1.24); }
+}
+@keyframes fx-claw-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+  20% { opacity: 0.96; transform: translate(-50%, -50%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.16); }
+}
+@keyframes fx-ring-expand {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.32); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
+@keyframes fx-ring-implode {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.45); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.22); }
+}
+@keyframes fx-beam-flash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scaleY(0.45); }
+  24% { opacity: 1; transform: translate(-50%, -50%) scaleY(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleY(1.12); }
+}
+@keyframes fx-glitch-flicker {
+  0% { opacity: 0.95; transform: translateX(-8px); }
+  33% { opacity: 0.8; transform: translateX(10px); }
+  66% { opacity: 0.65; transform: translateX(-6px); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+@keyframes fx-lightning-flash {
+  0% { opacity: 0.82; }
+  35% { opacity: 0.18; }
+  55% { opacity: 0.56; }
+  100% { opacity: 0; }
+}
+
+.pov-fx-item {
+  position: absolute;
+  pointer-events: none;
+}
+.pov-fx-item.fx-enemy-slash {
+  left: 50%;
+  top: 42%;
+  width: 260px;
+  height: 260px;
+  filter: drop-shadow(0 0 14px var(--fx-col, #ff8b9e));
+  animation: fx-slash-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pov-fx-item.fx-enemy-slash.is-heavy {
+  width: 310px;
+  height: 310px;
+  animation-duration: 0.36s;
+}
+.pov-fx-item.fx-player-claw {
+  left: 50%;
+  top: 50%;
+  width: 380px;
+  height: 380px;
+  filter: drop-shadow(0 0 18px var(--fx-col, #ff4d68));
+  animation: fx-claw-pop 0.32s ease-out forwards;
+}
+.pov-fx-item.fx-counter-beam {
+  left: 50%;
+  top: 50%;
+  width: 220px;
+  height: 340px;
+  filter: drop-shadow(0 0 14px var(--fx-col, #7ee787));
+  animation: fx-beam-flash 0.36s ease-out forwards;
+}
+.pov-fx-item.fx-block-deflect {
+  left: 50%;
+  width: 170px;
+  height: 170px;
+  filter: drop-shadow(0 0 16px rgba(111, 212, 255, 0.85));
+  animation: fx-ring-expand 0.34s ease-out forwards;
+}
+.pov-fx-item.fx-block-deflect.on-enemy { top: 42%; }
+.pov-fx-item.fx-block-deflect.on-player { top: 68%; }
+.pov-fx-item.fx-self-harm-pulse {
+  left: 50%;
+  top: 68%;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 82, 114, 0.9);
+  box-shadow: inset 0 0 32px rgba(255, 58, 92, 0.55), 0 0 22px rgba(255, 58, 92, 0.55);
+  animation: fx-ring-implode 0.38s ease-out forwards;
+}
+.pov-fx-item.fx-status-afflict.on-enemy {
+  left: 50%;
+  top: 43%;
+  width: 190px;
+  height: 190px;
+  filter: drop-shadow(0 0 14px var(--fx-col, #c59bff));
+  animation: fx-ring-expand 0.38s ease-out forwards;
+}
+.pov-fx-item.fx-evade-swoosh {
+  left: 50%;
+  width: 240px;
+  height: 90px;
+  filter: drop-shadow(0 0 10px rgba(242, 193, 107, 0.72));
+  animation: fx-claw-pop 0.32s ease-out forwards;
+}
+.pov-fx-item.fx-evade-swoosh.on-enemy { top: 38%; }
+.pov-fx-item.fx-evade-swoosh.on-player { top: 64%; }
+.pov-fx-item.fx-enemy-cast-aura {
+  left: 50%;
+  top: 44%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 4px solid var(--fx-col, #6fd4ff);
+  box-shadow: 0 0 28px var(--fx-col, #6fd4ff), inset 0 0 28px var(--fx-col, #6fd4ff);
+  animation: fx-ring-expand 0.42s ease-out forwards;
+}
+.pov-fx-item.fx-holy-purge {
+  left: 50%;
+  top: 52%;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 250, 224, 0.92);
+  background: radial-gradient(circle, rgba(255, 252, 232, 0.42) 0%, rgba(255, 232, 158, 0.14) 55%, transparent 72%);
+  box-shadow: 0 0 38px rgba(255, 240, 184, 0.75);
+  animation: fx-ring-expand 0.46s ease-out forwards;
+}
+.pov-fx-item.fx-frost-ring {
+  left: 50%;
+  top: 52%;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  border: 5px solid #8be8ff;
+  background: radial-gradient(circle, rgba(139, 232, 255, 0.3) 0%, transparent 68%);
+  box-shadow: 0 0 34px rgba(139, 232, 255, 0.72);
+  animation: fx-ring-expand 0.48s ease-out forwards;
+}
+.pov-fx-item.fx-frost-ring.is-heavy {
+  width: 440px;
+  height: 440px;
+  animation-duration: 0.54s;
+}
+.pov-fx-item.fx-arcane-surge {
+  left: 50%;
+  top: 46%;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  border: 4px solid #c59bff;
+  background: radial-gradient(circle, rgba(197, 155, 255, 0.34) 0%, transparent 66%);
+  box-shadow: 0 0 36px rgba(197, 155, 255, 0.75);
+  animation: fx-ring-expand 0.48s ease-out forwards;
+}
+.pov-fx-item.fx-brawl-warn {
+  inset: 0;
+  border: 4px solid rgba(255, 92, 114, 0.72);
+  box-shadow: inset 0 0 60px rgba(255, 70, 96, 0.45);
+  animation: fx-lightning-flash 0.44s ease-out forwards;
+}
+.pov-fx-item.fx-gold-spark {
+  left: 50%;
+  top: 44%;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  border: 4px solid #ffe599;
+  box-shadow: 0 0 32px rgba(255, 229, 153, 0.8);
+  animation: fx-ring-expand 0.4s ease-out forwards;
+}
+.pov-fx-item.fx-lightning-flash {
+  inset: 0;
+  background: radial-gradient(circle at 50% 35%, rgba(210, 244, 255, 0.65), rgba(110, 198, 255, 0.16) 58%, transparent 82%);
+  animation: fx-lightning-flash 0.38s ease-out forwards;
+}
+.pov-fx-item.fx-glitch-bars {
+  inset: 0;
+  animation: fx-glitch-flicker 0.38s steps(2, end) forwards;
+}
+.pov-fx-item.fx-glitch-bars span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: linear-gradient(90deg, rgba(255, 64, 128, 0.55), rgba(140, 240, 255, 0.62), rgba(198, 122, 255, 0.55));
+  mix-blend-mode: screen;
+}
+.pov-fx-item.fx-glitch-bars span:nth-child(1) { top: 24%; height: 10px; }
+.pov-fx-item.fx-glitch-bars span:nth-child(2) { top: 43%; height: 18px; }
+.pov-fx-item.fx-glitch-bars span:nth-child(3) { top: 58%; height: 8px; }
+.pov-fx-item.fx-glitch-bars span:nth-child(4) { top: 71%; height: 12px; }
+
+/* [4단계: Tier 1 슬림 단축 배너(008 지혜 0.35초) & Tier 2 사선 일러스트 박스 슬라이드인] */
+.combat-cutin-layer.is-slim .cutin-band {
+  top: 34%;
+  height: 58px;
+}
+.combat-cutin-layer.is-slim .cutin-eyebrow {
+  font-size: 9px;
+}
+.combat-cutin-layer.is-slim .cutin-title {
+  font-size: 22px;
+}
+.combat-cutin-layer.is-slim .cutin-accent-bar {
+  display: none;
+}
+
+@keyframes tier2-slide-left {
+  0% { opacity: 0; transform: translateX(-115%); }
+  18% { opacity: 1; transform: translateX(0); }
+  80% { opacity: 1; transform: translateX(6px); }
+  100% { opacity: 0; transform: translateX(48px); }
+}
+@keyframes tier2-slide-right {
+  0% { opacity: 0; transform: translateX(115%); }
+  18% { opacity: 1; transform: translateX(0); }
+  80% { opacity: 1; transform: translateX(-6px); }
+  100% { opacity: 0; transform: translateX(-48px); }
+}
+
+.pov-tier2-cutin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 306px;
+  z-index: 69;
+  pointer-events: none;
+  display: none;
+  padding: 0 12px;
+}
+.pov-tier2-cutin.active {
+  display: flex;
+}
+.pov-tier2-cutin.from-left {
+  justify-content: flex-start;
+}
+.pov-tier2-cutin.from-right {
+  justify-content: flex-end;
+}
+.tier2-cutin-box {
+  position: relative;
+  width: 436px;
+  height: 124px;
+  display: flex;
+  align-items: stretch;
+  background: linear-gradient(135deg, rgba(20, 16, 26, 0.96) 0%, rgba(10, 9, 15, 0.98) 100%);
+  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  border-top: 2.5px solid var(--t2-accent, #f2c16b);
+  border-bottom: 2.5px solid var(--t2-accent, #f2c16b);
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 18px var(--t2-glow, rgba(242, 193, 107, 0.55)));
+  overflow: hidden;
+}
+.tier2-cutin-box.from-left {
+  animation: tier2-slide-left var(--t2-dur, 0.62s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.tier2-cutin-box.from-right {
+  flex-direction: row-reverse;
+  animation: tier2-slide-right var(--t2-dur, 0.62s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.tier2-art-frame {
+  position: relative;
+  width: 186px;
+  height: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #0d0c14;
+}
+.tier2-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tier2-art-svg-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, rgba(230, 194, 122, 0.24), #0c0b12 72%);
+}
+.tier2-art-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 9, 15, 0.12) 0%, transparent 45%, rgba(10, 9, 15, 0.88) 100%);
+}
+.tier2-cutin-box.from-right .tier2-art-vignette {
+  background: linear-gradient(270deg, rgba(10, 9, 15, 0.12) 0%, transparent 45%, rgba(10, 9, 15, 0.88) 100%);
+}
+.tier2-caption {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 24px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.tier2-cutin-box.from-right .tier2-caption {
+  padding: 12px 14px 12px 26px;
+  text-align: right;
+  align-items: flex-end;
+}
+.tier2-eyebrow {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--t2-accent, #f2c16b);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tier2-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.15;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95), 0 0 16px var(--t2-glow, rgba(242, 193, 107, 0.65));
+  word-break: keep-all;
 }
 
 /* --------------------------------------------------------------------------

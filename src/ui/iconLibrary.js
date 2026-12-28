@@ -270,7 +270,9 @@ const UI_SVG_PATHS = {
   location: '<path d="M12 21C12 21 18 14.8 18 9.8A6 6 0 1 0 6 9.8C6 14.8 12 21 12 21Z" fill="currentColor" opacity="0.24"/><circle cx="12" cy="9.8" r="2.2" fill="currentColor"/>',
   trophy: '<path d="M7 4H17V9.5A5 5 0 0 1 7 9.5V4Z" fill="currentColor" opacity="0.26"/><path d="M7 6H4V8.5A3 3 0 0 0 7 11M17 6H20V8.5A3 3 0 0 1 17 11M12 14.5V19M8.5 19H15.5"/>',
   enemy: '<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity="0.18"/><path d="M8 9.5L10.5 11.5L8 13.5M16 9.5L13.5 11.5L16 13.5M9 16.5H15"/>',
-  star: '<polygon points="12,2.5 14.9,8.7 21.5,9.5 16.6,14 17.9,20.5 12,17.2 6.1,20.5 7.4,14 2.5,9.5 9.1,8.7" fill="currentColor" opacity="0.3"/>'
+  star: '<polygon points="12,2.5 14.9,8.7 21.5,9.5 16.6,14 17.9,20.5 12,17.2 6.1,20.5 7.4,14 2.5,9.5 9.1,8.7" fill="currentColor" opacity="0.3"/>',
+  gear: '<circle cx="12" cy="12" r="3.2" fill="currentColor" opacity="0.25"/><path d="M12 2.8V5.2M12 18.8V21.2M4.8 4.8L6.6 6.6M17.4 17.4L19.2 19.2M2.8 12H5.2M18.8 12H21.2M4.8 19.2L6.6 17.4M17.4 6.6L19.2 4.8"/><circle cx="12" cy="12" r="6.2"/>',
+  chevronRight: '<path d="M9 5.5L15.5 12L9 18.5"/>'
 };
 
 export function getUiSvgIcon(name, size = 14, extraClass = '') {

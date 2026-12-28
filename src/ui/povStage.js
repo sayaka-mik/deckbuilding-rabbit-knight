@@ -3,16 +3,20 @@ import { ShellViewport } from './shellViewport.js';
 
 /**
  * ============================================================================
- * POVStage (1인칭 POV 전투 스테이지 · 9:16 뷰포트 제어 · 적 3상태 포트레이트 모듈)
+ * POVStage (4단계 — 1인칭 POV 전투 스테이지 · 적 3상태 강도 이원화 · (피해×대상) 정밀 매핑)
  * - src/ui/appUI.js와 완전히 분리되어 CombatEvents 이벤트 버스로만 연동
- * - 1A: 데스크톱/모바일 모두 9:16 세로 중앙 전투 스테이지 활성화 & 모바일 세로 풀스크린 대응
- * - 2A: 적 캐릭터를 DOM 고화질 <img>로 렌더링 + 캐릭터별 povFrame(토끼귀 여백) 자동 적용
- * - 4단계에서 3상태(standing/attack/hit) 물리 연출 및 폴백 보완 2D 오버레이를 이 모듈에서 확장
+ * - 적 3상태(standing / attack / hit) 상태 머신 + 경량 모션(flinch / evade / cast / block)
+ * - isFallback === true(standing 1장 폴백) 시 히트스톱·고주파 흔들림·스쿼시&스트레치·돌진 줌인 강화,
+ *   isFallback === false(전용 hit/attack 일러 존재) 시 일러스트를 살리는 절제된 모션 적용
+ * - 모든 피해/상태이상/반격/자해/방어/회피/비공격 턴을 1인칭 POV 방향에 1:1 매핑
  * ============================================================================
  */
 export class POVStage {
-  constructor({ events }) {
+  constructor({ events, povEffects = null, getBattleSpeed = () => 1 }) {
     this.events = events;
+    this.povEffects = povEffects;
+    this.getBattleSpeed = getBattleSpeed;
+
     this.screenEl = null;
     this.stageFrameEl = null;
     this.enemyWrapEl = null;
@@ -20,10 +24,13 @@ export class POVStage {
     this.vfxOverlayEl = null;
 
     this.active = false;
+    this.isEnemyTurn = false;
     this.currentEnemy = { enemyId: null, enemyName: '' };
     this.currentState = 'standing';
+    this.lastIsFallback = true;
+    this.hitAltToggle = false;
     this.stateResetTimer = null;
-    this.playerFlashTimer = null;
+    this.hitstopTimer = null;
     this.unsubscribers = [];
 
     this._onResize = this._onResize.bind(this);
@@ -53,12 +60,15 @@ export class POVStage {
         }
       }),
       this.events.on('stage:turnChange', ({ side } = {}) => {
+        this.isEnemyTurn = side === 'enemy';
         if (this.stageFrameEl) {
-          this.stageFrameEl.classList.toggle('is-enemy-turn', side === 'enemy');
+          this.stageFrameEl.classList.toggle('is-enemy-turn', this.isEnemyTurn);
         }
       }),
       this.events.on('stage:combatEnd', ({ victory } = {}) => {
         if (this.enemyWrapEl && victory) {
+          this._clearTimers();
+          this._clearMotionClasses();
           this.enemyWrapEl.classList.add('is-dead');
         }
       })
@@ -71,29 +81,42 @@ export class POVStage {
     }
   }
 
-  /**
-   * 1A: 전투 진입 시 9:16 세로 POV 뷰포트 활성화
-   * - 모바일 세로/가로에서도 ViewportManager의 16:9 축소를 일시 해제해 9:16 스테이지가
-   *   선명한 1:1 좌표계로 꽉 차게 렌더링되도록 보장(드래그 화살표·FCT 좌표계 100% 일치)
-   */
+  _scaleDuration(ms) {
+    const speed = Number(this.getBattleSpeed?.() || 1);
+    return speed === 2 ? Math.max(160, Math.round(ms * 0.62)) : ms;
+  }
+
   _syncCombatViewport() {
-    if (!this.active) return;
-    if (typeof document === 'undefined') return;
+    if (!this.active || typeof document === 'undefined') return;
     document.body.classList.add('pov-combat-active');
     ShellViewport.applyVirtualResolution();
   }
 
   _onResize() {
     if (!this.active) return;
-    // ViewportManager의 resize 리스너 이후에 전투 9:16 좌표계를 안정적으로 재보정
     this._syncCombatViewport();
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => this._syncCombatViewport());
     }
   }
 
+  _clearMotionClasses() {
+    if (!this.enemyWrapEl) return;
+    this.enemyWrapEl.classList.remove(
+      'state-hit',
+      'state-attack',
+      'state-flinch',
+      'state-evade',
+      'state-cast',
+      'state-block',
+      'state-hitstop',
+      'hit-alt'
+    );
+  }
+
   _handleEnter(ctx) {
     this.active = true;
+    this.isEnemyTurn = false;
     this._syncCombatViewport();
 
     this.currentEnemy = {
@@ -102,9 +125,11 @@ export class POVStage {
     };
     this.currentState = 'standing';
     this._clearTimers();
+    this._clearMotionClasses();
+    this.povEffects?.clearAll();
 
     if (this.enemyWrapEl) {
-      this.enemyWrapEl.classList.remove('is-dead', 'is-targeted', 'has-armor', 'state-hit', 'state-attack');
+      this.enemyWrapEl.classList.remove('is-dead', 'is-targeted', 'has-armor', 'is-fallback-motion');
     }
     if (this.stageFrameEl) {
       this.stageFrameEl.classList.remove('is-enemy-turn', 'player-hit-flash');
@@ -115,14 +140,17 @@ export class POVStage {
 
   _handleExit() {
     this.active = false;
+    this.isEnemyTurn = false;
     this._clearTimers();
+    this._clearMotionClasses();
+    this.povEffects?.clearAll();
     if (typeof document !== 'undefined') {
       document.body.classList.remove('pov-combat-active');
     }
     if (this.enemyWrapEl) {
-      this.enemyWrapEl.classList.remove('is-targeted', 'state-hit', 'state-attack');
+      this.enemyWrapEl.classList.remove('is-targeted', 'is-fallback-motion');
     }
-    ShellViewport.applyPortraitShell();
+    ShellViewport.applyVirtualResolution();
   }
 
   _handleSync(data) {
@@ -135,17 +163,18 @@ export class POVStage {
         enemyId: e.enemyId || this.currentEnemy.enemyId,
         enemyName: e.name || this.currentEnemy.enemyName
       };
-      this.renderEnemyPortrait(this.currentState);
+      this.renderEnemyPortrait('standing');
     }
 
     if (this.enemyWrapEl) {
-      this.enemyWrapEl.classList.toggle('is-dead', (e.hp || 0) <= 0);
-      this.enemyWrapEl.classList.toggle('has-armor', (e.armor || 0) > 0 && (e.hp || 0) > 0);
+      const dead = (e.hp || 0) <= 0;
+      this.enemyWrapEl.classList.toggle('is-dead', dead);
+      this.enemyWrapEl.classList.toggle('has-armor', (e.armor || 0) > 0 && !dead);
     }
   }
 
   /**
-   * 적 3상태 포트레이트 렌더링 + 캐릭터별 토끼귀 프레이밍(povFrame) 적용
+   * 적 3상태 포트레이트 렌더링 + 캐릭터별 토끼귀 프레이밍(povFrame) + isFallback 메타 반영
    */
   renderEnemyPortrait(state = 'standing') {
     const resolved = AssetResolver.resolveEnemyPortrait({
@@ -155,15 +184,17 @@ export class POVStage {
     });
 
     this.currentState = resolved.resolvedState;
+    this.lastIsFallback = Boolean(resolved.isFallback);
 
     if (this.enemyWrapEl && resolved.povFrame) {
-      const { scale = 1.32, offsetY = 8, anchorY = 0 } = resolved.povFrame;
+      const { scale = 1.21, offsetY = 20.5, anchorY = 0 } = resolved.povFrame;
       this.enemyWrapEl.style.setProperty('--pov-scale', String(scale));
       this.enemyWrapEl.style.setProperty('--pov-offset-y', `${offsetY}%`);
       this.enemyWrapEl.style.setProperty('--pov-anchor-y', `${anchorY}%`);
       this.enemyWrapEl.dataset.requestedState = resolved.requestedState;
       this.enemyWrapEl.dataset.resolvedState = resolved.resolvedState;
       this.enemyWrapEl.dataset.isFallback = resolved.isFallback ? '1' : '0';
+      this.enemyWrapEl.classList.toggle('is-fallback-motion', Boolean(resolved.isFallback));
     }
 
     if (this.enemyImgEl) {
@@ -176,6 +207,10 @@ export class POVStage {
         this.enemyImgEl.dataset.isFallback = resolved.isFallback ? '1' : '0';
         this.enemyImgEl.onerror = () => {
           AssetResolver.handleEnemyImgError(this.enemyImgEl, resolved.src, resolved.fallbackSrc);
+          if (this.enemyWrapEl) {
+            this.enemyWrapEl.dataset.isFallback = '1';
+            this.enemyWrapEl.classList.add('is-fallback-motion');
+          }
         };
       } else {
         this.enemyImgEl.removeAttribute('src');
@@ -186,52 +221,183 @@ export class POVStage {
   }
 
   /**
-   * 2단계 기본 상태 전환 훅 (4단계에서 히트스톱·스쿼시·참격 2D 오버레이 본격 확장)
+   * 적 3상태 전환 (standing / hit / attack) + isFallback 강도 이원화 + 히트스톱 + 다단히트 교차 흔들림
    */
-  triggerEnemyState(state, durationMs = 360) {
-    if (!this.enemyWrapEl) return null;
-    const resolved = this.renderEnemyPortrait(state);
-    this.enemyWrapEl.classList.remove('state-hit', 'state-attack');
-    void this.enemyWrapEl.offsetWidth;
-    if (state === 'hit') this.enemyWrapEl.classList.add('state-hit');
-    else if (state === 'attack') this.enemyWrapEl.classList.add('state-attack');
+  triggerEnemyState(state, durationMs = 360, { withHitstop = false } = {}) {
+    if (!this.enemyWrapEl || this.enemyWrapEl.classList.contains('is-dead')) return null;
 
-    if (this.stateResetTimer) clearTimeout(this.stateResetTimer);
+    const resolved = this.renderEnemyPortrait(state);
+    const scaledMs = this._scaleDuration(durationMs);
+
+    this._clearTimers();
+    this._clearMotionClasses();
+
+    const applyMotion = () => {
+      if (!this.enemyWrapEl || this.enemyWrapEl.classList.contains('is-dead')) return;
+      this.enemyWrapEl.classList.remove('state-hitstop');
+      void this.enemyWrapEl.offsetWidth;
+      if (state === 'hit') {
+        this.hitAltToggle = !this.hitAltToggle;
+        this.enemyWrapEl.classList.add('state-hit');
+        if (this.hitAltToggle) this.enemyWrapEl.classList.add('hit-alt');
+      } else if (state === 'attack') {
+        this.enemyWrapEl.classList.add('state-attack');
+      }
+    };
+
+    if (withHitstop && state === 'hit') {
+      this.enemyWrapEl.classList.add('state-hitstop');
+      this.hitstopTimer = setTimeout(() => {
+        this.hitstopTimer = null;
+        applyMotion();
+      }, 45);
+    } else {
+      applyMotion();
+    }
+
     if (state !== 'standing') {
       this.stateResetTimer = setTimeout(() => {
         this.stateResetTimer = null;
-        if (this.enemyWrapEl) {
-          this.enemyWrapEl.classList.remove('state-hit', 'state-attack');
+        this._clearMotionClasses();
+        if (!this.enemyWrapEl?.classList.contains('is-dead')) {
+          this.renderEnemyPortrait('standing');
         }
-        this.renderEnemyPortrait('standing');
-      }, durationMs);
+      }, scaledMs + (withHitstop ? 45 : 0));
     }
     return resolved;
   }
 
+  /**
+   * 비공격/도트/방어/회피용 경량 모션 (standing 유지 + 전용 미세 모션)
+   */
+  triggerEnemyMicroMotion(motionKey, durationMs = 320) {
+    if (!this.enemyWrapEl || this.enemyWrapEl.classList.contains('is-dead')) return;
+    const scaledMs = this._scaleDuration(durationMs);
+    this._clearTimers();
+    this._clearMotionClasses();
+    void this.enemyWrapEl.offsetWidth;
+    this.enemyWrapEl.classList.add(`state-${motionKey}`);
+
+    this.stateResetTimer = setTimeout(() => {
+      this.stateResetTimer = null;
+      this._clearMotionClasses();
+    }, scaledMs);
+  }
+
+  /**
+   * 4단계 표준 (피해종류 × 대상) 1인칭 POV 정밀 매핑
+   */
   _handleFx({ side, fxClass, meta = {} }) {
     const kind = meta.kind || '';
+    const attackerSide = meta.attackerSide || null;
 
-    // 적이 피격된 경우 -> 적 hit 상태 전환
-    if (side === 'enemy' && (kind === 'ATTACK_STRIKE' || kind === 'SKILL_BURST' || kind === 'COUNTER' || kind === 'STATUS_DOT' || kind === 'HP_LOSS' || fxClass === 'fx-red')) {
-      this.triggerEnemyState('hit', 360);
+    // ── 1) 실명 회피 (MISS) ──
+    if (kind === 'MISS') {
+      if (side === 'enemy') {
+        this.triggerEnemyMicroMotion('evade', 300);
+        this.povEffects?.spawnEvadeSwoosh('enemy');
+      } else {
+        if (attackerSide === 'enemy' || this.isEnemyTurn) {
+          this.triggerEnemyState('attack', 300);
+        }
+        this.povEffects?.spawnEvadeSwoosh('player');
+      }
       return;
     }
 
-    // 플레이어가 적에게 피격된 경우 -> 적 attack 상태 전환 + 1인칭 화면 가장자리 붉은 피격 플래시
-    if (side === 'player' && (kind === 'ATTACK_STRIKE' || kind === 'SKILL_BURST' || kind === 'BLOCKED')) {
-      if (meta.attackerSide === 'enemy' || kind !== 'BLOCKED') {
-        this.triggerEnemyState('attack', 380);
+    // ── 2) 방어막 완전 차단 (BLOCKED) ──
+    if (kind === 'BLOCKED') {
+      if (side === 'enemy') {
+        this.triggerEnemyMicroMotion('block', 280);
+        this.povEffects?.spawnBlockDeflect('enemy');
+      } else {
+        // 적의 공격을 방어했을 때만 적 돌진 (자해 045 방어 시에는 적 정지!)
+        if (attackerSide === 'enemy' && !meta.isSelfHarm) {
+          this.triggerEnemyState('attack', 340);
+        }
+        this.povEffects?.spawnBlockDeflect('player');
       }
-      if (kind !== 'BLOCKED' && this.stageFrameEl) {
-        this.stageFrameEl.classList.remove('player-hit-flash');
-        void this.stageFrameEl.offsetWidth;
-        this.stageFrameEl.classList.add('player-hit-flash');
-        if (this.playerFlashTimer) clearTimeout(this.playerFlashTimer);
-        this.playerFlashTimer = setTimeout(() => {
-          this.stageFrameEl?.classList.remove('player-hit-flash');
-        }, 320);
+      return;
+    }
+
+    // ── 3) 자해 (SELF_HARM: 017 설산의 독배, 019, 045 피해망상) — 적은 절대 움직이지 않음! ──
+    if (kind === 'SELF_HARM') {
+      if (side === 'player') {
+        this.povEffects?.spawnSelfHarmPulse();
+      } else {
+        this.triggerEnemyMicroMotion('flinch', 280);
       }
+      return;
+    }
+
+    // ── 4) 반격 (COUNTER: 도깨비바늘 / 바바야가) ──
+    if (kind === 'COUNTER') {
+      if (side === 'enemy') {
+        this.triggerEnemyState('hit', 290, { withHitstop: false });
+        this.povEffects?.spawnCounterBeam('up', '#7ee787');
+      } else {
+        this.triggerEnemyMicroMotion('cast', 280);
+        this.povEffects?.spawnCounterBeam('down', '#ff8a75');
+      }
+      return;
+    }
+
+    // ── 5) 상태이상 지속 피해 (STATUS_DOT) & 체력 상실 (HP_LOSS) ──
+    if (kind === 'STATUS_DOT' || kind === 'HP_LOSS') {
+      const isHpLoss = kind === 'HP_LOSS';
+      if (side === 'enemy') {
+        this.triggerEnemyMicroMotion('flinch', 300);
+        this.povEffects?.spawnStatusAffliction('enemy', isHpLoss);
+      } else {
+        // 플레이어가 도트/상실 피해를 입을 때 적은 움직이지 않고 가장자리 맥동만 재생
+        this.povEffects?.spawnStatusAffliction('player', isHpLoss);
+      }
+      return;
+    }
+
+    // ── 6) 직접 공격 타격 (ATTACK_STRIKE) ──
+    if (kind === 'ATTACK_STRIKE') {
+      if (side === 'enemy') {
+        const res = this.triggerEnemyState('hit', 360, { withHitstop: true });
+        this.povEffects?.spawnEnemySlash({
+          color: '#ff8b9e',
+          heavy: Boolean(res?.isFallback),
+          flip: this.hitAltToggle
+        });
+      } else {
+        const res = attackerSide === 'enemy' ? this.triggerEnemyState('attack', 380) : null;
+        this.povEffects?.spawnPlayerHit({ color: '#ff4d68', heavy: Boolean(res?.isFallback) });
+      }
+      return;
+    }
+
+    // ── 7) 비타격 스킬 피해 (SKILL_BURST / 일반 fx-red) ──
+    if (kind === 'SKILL_BURST' || fxClass === 'fx-red') {
+      if (side === 'enemy') {
+        this.triggerEnemyState('hit', 340, { withHitstop: false });
+        this.povEffects?.spawnEnemySlash({ color: '#f2c16b', heavy: false, flip: this.hitAltToggle });
+      } else {
+        if (attackerSide === 'enemy') {
+          this.triggerEnemyState('attack', 360);
+        }
+        this.povEffects?.spawnPlayerHit({ color: '#ff5268', heavy: false });
+      }
+      return;
+    }
+
+    // ── 8) 적 비공격 턴 (방어/회복/버프/디버프 스킬) ──
+    if (side === 'enemy' && (kind === 'ARMOR' || kind === 'HEAL' || fxClass === 'fx-blue' || fxClass === 'fx-green' || fxClass === 'fx-yellow')) {
+      const col = kind === 'HEAL' || fxClass === 'fx-green'
+        ? '#7ee787'
+        : (fxClass === 'fx-yellow' ? '#f2c16b' : '#6fd4ff');
+      this.triggerEnemyMicroMotion('cast', 360);
+      this.povEffects?.spawnCastAura(col);
+      return;
+    }
+
+    if (side === 'player' && fxClass === 'fx-purple' && this.isEnemyTurn) {
+      this.triggerEnemyMicroMotion('cast', 340);
+      this.povEffects?.spawnStatusAffliction('player', false);
     }
   }
 
@@ -240,9 +406,9 @@ export class POVStage {
       clearTimeout(this.stateResetTimer);
       this.stateResetTimer = null;
     }
-    if (this.playerFlashTimer) {
-      clearTimeout(this.playerFlashTimer);
-      this.playerFlashTimer = null;
+    if (this.hitstopTimer) {
+      clearTimeout(this.hitstopTimer);
+      this.hitstopTimer = null;
     }
   }
 

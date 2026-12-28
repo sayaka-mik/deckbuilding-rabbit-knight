@@ -65,7 +65,21 @@ const EMOJI_TO_ICON = new Map([
   ['💚', 'heart'],
   ['💡', 'sparkle'],
   ['🎒', 'deck'],
-  ['🃏', 'deck']
+  ['🃏', 'deck'],
+  ['✝️', 'sparkle'], ['✝', 'sparkle'],
+  ['🕯️', 'sparkle'], ['🕯', 'sparkle'],
+  ['🙏', 'sparkle'],
+  ['🌪️', 'bolt'], ['🌪', 'bolt'],
+  ['❄️', 'shield'], ['❄', 'shield'],
+  ['🦷', 'drop'],
+  ['🌀', 'skull'],
+  ['🌑', 'skull'],
+  ['🌿', 'thorn'],
+  ['🧟', 'skull'],
+  ['⚙️', 'mixer'], ['⚙', 'mixer'],
+  ['🐍', 'drop'],
+  ['🍀', 'heart'],
+  ['🏛️', 'floor']
 ]);
 
 // 긴 이모지(변형 선택자 포함) 우선 매칭 정규식 생성
@@ -81,6 +95,9 @@ const WATCH_SELECTORS = [
   '#enemy-intent-icon',
   '#enemy-armor-badge',
   '#player-armor-badge',
+  '#player-status-list',
+  '#enemy-status-list',
+  '#combat-action-banner',
   '#btn-speed-toggle',
   '#btn-skip-logs',
   '#btn-fullscreen-combat',

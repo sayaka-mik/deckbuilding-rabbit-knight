@@ -1,0 +1,12 @@
+# Local reference docs/images and temporary audit artifacts
+refs/
+tmp/
+check*.png
+
+# Dependencies & OS/editor noise
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*

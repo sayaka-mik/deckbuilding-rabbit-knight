@@ -1,7 +1,10 @@
 import { AppUI } from './ui/appUI.js';
+import { SFX } from './audio/sfx.js';
 import { AssetResolver } from './ui/assetResolver.js';
 import { ShellViewport } from './ui/shellViewport.js';
 import { POVStage } from './ui/povStage.js';
+import { POVEffects } from './ui/povEffects.js';
+import { CutinOverlay } from './ui/cutinOverlay.js';
 import { CombatCardOverlay } from './ui/combatCardOverlay.js';
 import { UiIconSync } from './ui/uiIconSync.js';
 import { RogueManager } from './game/rogueManager.js';
@@ -12,6 +15,7 @@ import { VNStage } from './stage/vnStage.js';
 
 // HTML 인라인 핸들러 및 동적 렌더링 HTML(onclick/onerror) 호환용 전역 브릿지
 window.AppUI = AppUI;
+window.SFX = SFX;
 window.AssetResolver = AssetResolver;
 window.ShellViewport = ShellViewport;
 window.RogueManager = RogueManager;
@@ -30,15 +34,32 @@ battleStage.mount(
   document.getElementById('screen-combat')
 );
 
-// 2-a. 1인칭 POV 전투 스테이지 연결 (1A: 9:16 세로 중앙 뷰포트 + DOM 적 3상태 포트레이트)
-const povStage = new POVStage({ events: CombatEvents });
+// 2-a. 1인칭 POV 2D 연출(POVEffects) + 적 3상태 스테이지(POVStage) + 3계층 컷인/환경 오버레이(CutinOverlay)
+const combatScreenEl = document.getElementById('screen-combat');
+const povEffects = new POVEffects();
+window.POVEffects = povEffects;
+povEffects.mount(combatScreenEl);
+
+const povStage = new POVStage({
+  events: CombatEvents,
+  povEffects,
+  getBattleSpeed: () => AppUI.battleSpeed
+});
 window.POVStage = povStage;
-povStage.mount(document.getElementById('screen-combat'));
+povStage.mount(combatScreenEl);
+
+const cutinOverlay = new CutinOverlay({
+  events: CombatEvents,
+  povEffects,
+  getBattleSpeed: () => AppUI.battleSpeed
+});
+window.CutinOverlay = cutinOverlay;
+cutinOverlay.mount(combatScreenEl);
 
 // 2-a2. 3단계 카드 2단 상세 프리뷰 + 좌상단 직전 사용 카드 썸네일 + 손패 겹침 자동 관리
 const combatCardOverlay = new CombatCardOverlay({ events: CombatEvents });
 window.CombatCardOverlay = combatCardOverlay;
-combatCardOverlay.mount(document.getElementById('screen-combat'));
+combatCardOverlay.mount(combatScreenEl);
 
 // 2-b. 스토리 비주얼 노벨 전용 Three.js 자연 필드 배경 연결
 const vnStage = new VNStage({ events: CombatEvents });

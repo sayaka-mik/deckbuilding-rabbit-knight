@@ -19,28 +19,11 @@ import { renderGameCardHtml, renderCollectibleCardHtml, summarizeEnemyIntent } f
 import { getCategorySvgIcon, getCardArchetypeKey } from './iconLibrary.js';
 import { LobbyBackdrop } from './lobbyBackdrop.js';
 
-// 시그니처 카드 컷인 메타 (타이포그래피 + 기울어진 프레임 + 전용 효과음)
-const CARD_CUTIN_META = {
-  '008': { eyebrow: 'CHIVALRY // WISDOM', tone: 'gold', accent: '#f2c16b', bg: 'rgba(42, 30, 14, 0.94)', glow: 'rgba(242, 193, 107, 0.55)' },
-  '040': { eyebrow: 'KNIGHT OF HOPE // DUAL PURGE', tone: 'gold', accent: '#ffe599', bg: 'rgba(34, 30, 18, 0.94)', glow: 'rgba(255, 229, 153, 0.6)' },
-  '047': { eyebrow: 'TEMPEST BLADE // STORM CALL', tone: 'storm', accent: '#7dcfff', bg: 'rgba(12, 28, 48, 0.95)', glow: 'rgba(125, 207, 255, 0.6)' },
-  '004': { eyebrow: 'CONTRACT // FORCED SETTLEMENT', tone: 'witch', accent: '#c59bff', bg: 'rgba(34, 16, 52, 0.95)', glow: 'rgba(197, 155, 255, 0.6)' },
-  '013': { eyebrow: 'VENGEANCE // RETRIBUTION', tone: 'crimson', accent: '#ff6b86', bg: 'rgba(48, 14, 24, 0.95)', glow: 'rgba(255, 107, 134, 0.6)' },
-  '019': { eyebrow: 'FROZEN SEA // ABSOLUTE ZERO', tone: 'frost', accent: '#8be8ff', bg: 'rgba(12, 32, 48, 0.95)', glow: 'rgba(139, 232, 255, 0.6)' },
-  '030': { eyebrow: 'FROST CITADEL // AEGIS', tone: 'frost', accent: '#7dcfff', bg: 'rgba(14, 30, 48, 0.95)', glow: 'rgba(125, 207, 255, 0.55)' },
-  '039': { eyebrow: 'WITCH VAULT // ARCANE OVERLOAD', tone: 'witch', accent: '#c59bff', bg: 'rgba(32, 14, 52, 0.95)', glow: 'rgba(197, 155, 255, 0.6)' },
-  '044': { eyebrow: 'SACRED RITE // IMMUNITY', tone: 'gold', accent: '#ffe599', bg: 'rgba(34, 28, 16, 0.94)', glow: 'rgba(255, 229, 153, 0.55)' },
-  '045': { eyebrow: 'PARANOIA // THORNS COUNTER', tone: 'crimson', accent: '#ff6b86', bg: 'rgba(46, 14, 24, 0.95)', glow: 'rgba(255, 107, 134, 0.55)' },
-  '048': { eyebrow: 'TUNED FANG // BLOOD HARVEST', tone: 'crimson', accent: '#ff6b86', bg: 'rgba(46, 14, 26, 0.95)', glow: 'rgba(255, 107, 134, 0.55)' },
-  '901': { eyebrow: 'SYSTEM ANOMALY // ERROR 901', tone: 'witch', accent: '#d08cff', bg: 'rgba(28, 12, 46, 0.96)', glow: 'rgba(208, 140, 255, 0.65)' }
-};
-
 /**
  * ============================================================================
- * AppUI (전면 업그레이드된 가로 UI/UX 컨트롤러)
- * - 레거시 초상화 사각 테두리 잔재 완전 제거
+ * AppUI (전면 업그레이드된 UI/UX 컨트롤러)
+ * - 컷인·환경 연출은 CutinOverlay(src/ui/cutinOverlay.js)와 cardVfxConfig.js로 완전 위임
  * - 출발 보급 조합 필터/3슬롯 트레이 · 보상/갈림길/캠프/호수 카드화 · 덱/묘지 실물 카드 갤러리 모달
- * - 도감 전 항목 카드화 · 상황별 정밀 전투 연출 · 타이포그래피/도형/SFX 컷인
  * ============================================================================
  */
 export const AppUI = {
@@ -65,6 +48,7 @@ export const AppUI = {
   pendingFxList: [],
   pendingFloatingTexts: [],
   postQueueActions: [],
+  _recordingCardSteps: null,
   battleSpeed: 1,
   autoLogTimer: null,
   bannerHideTimer: null,
@@ -1518,29 +1502,8 @@ export const AppUI = {
   // ==========================================================================
   // [D] 타이포그래피·기울어진 도형·SFX 컷인 & 자동 템포 연출 큐
   // ==========================================================================
-  triggerCutIn({ eyebrow = 'SIGNATURE ART', title = '', tone = 'gold', accent = '#f2c16b', bg = 'rgba(18, 22, 42, 0.94)', glow = 'rgba(242, 193, 107, 0.5)' }) {
-    const layer = document.getElementById('combat-cutin-layer');
-    const eyeEl = document.getElementById('cutin-eyebrow');
-    const titleEl = document.getElementById('cutin-title');
-    if (!layer || !titleEl || !title) return;
-
-    const durSec = this.battleSpeed === 2 ? 0.48 : 0.78;
-    layer.style.setProperty('--cutin-accent', accent);
-    layer.style.setProperty('--cutin-bg', bg);
-    layer.style.setProperty('--cutin-glow', glow);
-    layer.style.setProperty('--cutin-dur', `${durSec}s`);
-    if (eyeEl) eyeEl.textContent = eyebrow;
-    titleEl.textContent = title;
-
-    layer.classList.remove('active');
-    void layer.offsetWidth;
-    layer.classList.add('active');
-    SFX.cutIn(tone);
-
-    if (this.cutinTimer) clearTimeout(this.cutinTimer);
-    this.cutinTimer = setTimeout(() => {
-      layer.classList.remove('active');
-    }, Math.round(durSec * 1000) + 40);
+  triggerCutIn(opts = {}) {
+    CombatEvents.emit('stage:bossCutIn', opts);
   },
 
   captureStateSnapshot() {
@@ -1590,6 +1553,9 @@ export const AppUI = {
     };
     this.pendingFxList = [];
     this.pendingFloatingTexts = [];
+    if (Array.isArray(this._recordingCardSteps)) {
+      this._recordingCardSteps.push(step);
+    }
 
     const combatScreen = document.getElementById('screen-combat');
     const isCombatVisible = combatScreen && combatScreen.classList.contains('active');
@@ -1686,10 +1652,10 @@ export const AppUI = {
       });
     }
 
-    // 보스 필살기 / 2막 페이즈 전환 컷인 자동 트리거
+    // 보스 필살기 / 2막 페이즈 전환 컷인: 통합 CutinOverlay 이벤트로 위임
     if (/2막:|강림:천벌|천하인|최종증명|대통합|세레나데/.test(step.msg)) {
       const m = step.msg.match(/['\[]([^'\]]+)['\]]/);
-      this.triggerCutIn({
+      CombatEvents.emit('stage:bossCutIn', {
         eyebrow: 'BOSS OVERDRIVE // WARNING',
         title: m ? m[1] : '페이즈 전환',
         tone: 'crimson',
@@ -1966,15 +1932,33 @@ export const AppUI = {
     if (this.isHandExpanded()) {
       this.collapseExpandedHand();
     }
-    const played = this.engine.playCardFromHand(idx);
+
+    const prevPlayerStatuses = this.engine.player.statuses.map((s) => ({ id: s.id, stacks: s.stacks }));
+    const isStory1_1 = (this.mode === 'STORY' && StorySequencer.activeChapter?.id === 'stage_1_1');
+    const revengeExpectedDmg = card?.id === '013'
+      ? (this.engine.player.runTrackers.hitTakenCount * (isStory1_1 ? 8 : 1))
+      : 0;
+
+    const recordedSteps = [];
+    this._recordingCardSteps = recordedSteps;
+    let played = false;
+    try {
+      played = this.engine.playCardFromHand(idx);
+    } finally {
+      this._recordingCardSteps = null;
+    }
+
     if (played && card) {
-      const cutinMeta = CARD_CUTIN_META[card.id];
-      if (cutinMeta) {
-        this.triggerCutIn({ ...cutinMeta, title: card.name });
-      } else {
-        SFX.cardPlay(card.type);
-      }
-      CombatEvents.emit('stage:cardPlay', { cardId: card.id, cardType: card.type, cardName: card.name });
+      const postPlayerStatuses = this.engine.player.statuses.map((s) => ({ id: s.id, stacks: s.stacks }));
+      CombatEvents.emit('stage:cardPlay', {
+        cardId: card.id,
+        cardType: card.type,
+        cardName: card.name,
+        prevPlayerStatuses,
+        postPlayerStatuses,
+        queuedSteps: recordedSteps,
+        revengeExpectedDmg
+      });
     } else {
       SFX.error();
       this.renderStageActors();

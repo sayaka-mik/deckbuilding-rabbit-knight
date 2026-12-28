@@ -350,101 +350,345 @@ body.shell-portrait-9x16 .ui-toast {
 }
 
 /* --------------------------------------------------------------------------
-   [화면 1] 타이틀 로비 (#screen-start) — 540×960 다크 판타지 세로 허브
+   [모달 3] 통합 환경 설정 모달 (#modal-audio.settings-modal-card)
    -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 .settings-modal-card {
+  gap: 12px;
+}
+body.shell-portrait-9x16 .settings-section-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--df-gold);
+  text-transform: uppercase;
+  padding-left: 2px;
+  margin-bottom: -4px;
+}
+body.shell-portrait-9x16 .settings-display-panel {
+  padding: 12px 13px;
+  clip-path: var(--chamfer-xs);
+  background: rgba(11, 11, 16, 0.88);
+  border: 1px solid rgba(212, 168, 92, 0.32);
+}
+body.shell-portrait-9x16 .settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+body.shell-portrait-9x16 .settings-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+body.shell-portrait-9x16 .settings-row-copy strong {
+  font-size: 13px;
+  color: #f4ecdc;
+}
+body.shell-portrait-9x16 .settings-row-copy span {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+/* --------------------------------------------------------------------------
+   [화면 1] 다크 판타지 타이틀 로비 (#screen-start) — 5단계 전면 개편
+   - 상단~중앙 주인공 키 비주얼(assets/knight.png) + 1줄 4버튼 유틸바 + 세리프 로고 + 1/2순위 CTA
+   -------------------------------------------------------------------------- */
+@keyframes lobby-hero-breathe {
+  0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
+  50% { transform: translateX(-50%) translateY(-6px) scale(1.014); }
+}
+
 body.shell-portrait-9x16 #screen-start {
   padding: 0;
   background: transparent;
+  position: relative;
 }
+body.shell-portrait-9x16 .lobby-key-visual {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+body.shell-portrait-9x16 .lobby-key-aura {
+  position: absolute;
+  left: 50%;
+  top: 90px;
+  width: 440px;
+  height: 440px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(236, 196, 120, 0.22) 0%, rgba(126, 146, 210, 0.12) 44%, transparent 72%);
+  filter: blur(16px);
+}
+body.shell-portrait-9x16 .lobby-key-img {
+  position: absolute;
+  left: 50%;
+  top: 48px;
+  height: 785px;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: top center;
+  transform: translateX(-50%);
+  animation: lobby-hero-breathe 6.4s ease-in-out infinite;
+  filter:
+    drop-shadow(0 18px 34px rgba(0, 0, 0, 0.88))
+    drop-shadow(0 0 24px rgba(230, 194, 122, 0.14));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+body.shell-portrait-9x16 .lobby-key-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 34%, transparent 32%, rgba(6, 6, 10, 0.62) 82%, rgba(4, 4, 8, 0.94) 100%),
+    linear-gradient(
+      180deg,
+      rgba(6, 6, 11, 0.56) 0%,
+      rgba(6, 6, 11, 0.08) 16%,
+      rgba(6, 6, 11, 0.06) 40%,
+      rgba(7, 7, 12, 0.68) 56%,
+      rgba(7, 7, 12, 0.94) 68%,
+      rgba(6, 6, 10, 0.98) 100%
+    );
+}
+body.shell-portrait-9x16 #screen-start .lobby-vignette {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(230, 194, 122, 0.08), transparent 46%),
+    linear-gradient(180deg, rgba(6, 6, 10, 0.25) 0%, transparent 25%, transparent 70%, rgba(5, 5, 9, 0.72) 100%);
+}
+
 body.shell-portrait-9x16 .lobby-shell {
-  padding: 14px 16px 18px;
-  gap: 14px;
-  overflow-y: auto;
-  overflow-x: hidden;
+  position: relative;
+  z-index: 6;
+  padding: 12px 16px 22px;
+  gap: 0;
+  justify-content: space-between;
+  overflow: hidden;
 }
+
+/* 상단 1줄 컴팩트 4버튼 유틸리티 바 */
 body.shell-portrait-9x16 .lobby-topbar {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 9px;
-}
-body.shell-portrait-9x16 .lobby-brand-pill {
-  align-self: center;
-  font-size: 11.5px;
-  padding: 5px 14px;
-  border-radius: 0;
-  clip-path: var(--chamfer-xs);
-  border: 1px solid rgba(230, 194, 122, 0.45);
-  background: rgba(16, 15, 22, 0.88);
-  color: var(--df-gold-bright);
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
 }
 body.shell-portrait-9x16 .lobby-tools {
-  justify-content: center;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 body.shell-portrait-9x16 .lobby-tools .pill-btn {
-  padding: 6px 10px;
-  font-size: 11.5px;
+  padding: 7px 6px;
+  min-height: 32px;
+  font-size: 11px;
+  font-weight: 800;
+  justify-content: center;
+  gap: 5px;
+  background: linear-gradient(180deg, rgba(28, 25, 34, 0.88) 0%, rgba(14, 13, 20, 0.92) 100%);
+  border: 1px solid rgba(212, 168, 92, 0.45);
+  color: #eee2ca;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
 }
+body.shell-portrait-9x16 .lobby-tools .pill-btn.is-settings-btn {
+  border-color: rgba(230, 194, 122, 0.68);
+  color: var(--df-gold-bright);
+}
+body.shell-portrait-9x16 .lobby-tools .pill-btn .ui-ico {
+  color: #f6e0a8;
+}
+
+/* 하단 집중형 세리프 타이틀 & CTA 스택 */
 body.shell-portrait-9x16 .lobby-main {
-  grid-template-columns: 1fr;
-  align-content: center;
-  gap: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 18px;
   max-width: 100%;
+  padding-bottom: 8px;
 }
 body.shell-portrait-9x16 .lobby-hero {
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: 0;
 }
-body.shell-portrait-9x16 .lobby-portrait-stage {
+body.shell-portrait-9x16 .lobby-title-block {
+  width: 100%;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
 }
-body.shell-portrait-9x16 #main-logo-slot {
-  width: 120px;
-  height: 120px;
-  border-radius: 0;
-  clip-path: var(--chamfer-lg);
-  border: 2px solid var(--border-gold);
+body.shell-portrait-9x16 .lobby-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: rgba(230, 194, 122, 0.86);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+body.shell-portrait-9x16 .lobby-ornament {
+  width: 310px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+body.shell-portrait-9x16 .lobby-ornament span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(230, 194, 122, 0.78) 50%, transparent 100%);
+}
+body.shell-portrait-9x16 .lobby-ornament i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--df-gold-bright);
+  box-shadow: 0 0 10px rgba(242, 193, 107, 0.85);
 }
 body.shell-portrait-9x16 .lobby-title {
-  font-size: 34px;
-  color: var(--df-gold-bright);
+  font-family: 'Cinzel', 'Cormorant Garamond', 'Playfair Display', 'Times New Roman', 'Georgia', serif;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+  line-height: 1.08;
+  background: linear-gradient(180deg, #fffaf0 0%, #f5da9b 48%, #c79347 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(230, 194, 122, 0.28));
 }
 body.shell-portrait-9x16 .lobby-korean-sub {
-  font-size: 15px;
+  font-family: 'Georgia', 'Pretendard', serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #e4d8c0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  margin-top: 2px;
 }
-body.shell-portrait-9x16 .lobby-status-card {
-  width: 100%;
-  max-width: 100%;
-  font-size: 12.5px;
-  padding: 10px 14px;
-  border-radius: 0;
-  clip-path: var(--chamfer-sm);
-  border: 1px solid rgba(212, 168, 92, 0.36);
-  background: rgba(16, 15, 22, 0.88);
-}
+
+/* CTA 스택: 1순위(금/청동 메인 히어로) vs 2순위(묵직한 다크 메탈릭) 명확한 위계 */
 body.shell-portrait-9x16 .lobby-cta-stack {
-  gap: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
+
+/* 기본 2순위 다크 메탈릭 스타일 (새 기사도 출정 · 스토리 모드) */
 body.shell-portrait-9x16 .lobby-cta-card {
-  padding: 14px 16px;
+  width: 100%;
+  min-height: 58px;
+  padding: 11px 16px;
   border-radius: 0;
   clip-path: var(--chamfer-md);
+  background: linear-gradient(180deg, rgba(27, 25, 34, 0.92) 0%, rgba(14, 13, 19, 0.96) 100%);
+  border: 1px solid rgba(196, 162, 108, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 206, 0.08), 0 8px 18px rgba(0, 0, 0, 0.65);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
-body.shell-portrait-9x16 .cta-icon-box {
-  width: 44px;
-  height: 44px;
-  font-size: 22px;
+body.shell-portrait-9x16 .lobby-cta-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(230, 194, 122, 0.72);
+  background: linear-gradient(180deg, rgba(36, 33, 44, 0.95) 0%, rgba(19, 17, 25, 0.98) 100%);
+}
+body.shell-portrait-9x16 .lobby-cta-card .cta-icon-box {
+  width: 38px;
+  height: 38px;
   border-radius: 0;
   clip-path: var(--chamfer-xs);
+  background: linear-gradient(180deg, rgba(64, 56, 72, 0.96) 0%, rgba(28, 25, 36, 0.98) 100%);
+  border: 1px solid rgba(230, 194, 122, 0.54);
+  color: #f8ecd4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-body.shell-portrait-9x16 .cta-title {
-  font-size: 16px;
+body.shell-portrait-9x16 .lobby-cta-card .cta-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #efe8da;
 }
-body.shell-portrait-9x16 .cta-desc {
+body.shell-portrait-9x16 .lobby-cta-card .cta-desc {
+  font-size: 10.5px;
+  color: #b8ae9e;
+}
+body.shell-portrait-9x16 .lobby-cta-card .cta-arrow {
+  color: rgba(230, 194, 122, 0.72);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 1순위 히어로 CTA: 이어하기 활성 시 이어하기가 1순위, 세이브 없을 시 새 기사도 출정이 자동 1순위 승격 */
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue,
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue.hidden + .lobby-cta-card.cta-rogue {
+  min-height: 76px;
+  padding: 15px 18px;
+  background:
+    radial-gradient(ellipse at 18% 50%, rgba(242, 193, 107, 0.24), transparent 58%),
+    linear-gradient(180deg, #3c2c18 0%, #24190e 56%, #181009 100%);
+  border: 1.8px solid var(--df-gold-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 198, 0.32),
+    0 12px 26px rgba(0, 0, 0, 0.8),
+    0 0 22px rgba(230, 194, 122, 0.22);
+}
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue:hover,
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue.hidden + .lobby-cta-card.cta-rogue:hover {
+  background:
+    radial-gradient(ellipse at 18% 50%, rgba(250, 212, 134, 0.34), transparent 60%),
+    linear-gradient(180deg, #4b371e 0%, #2d2011 56%, #1d140b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 210, 0.42),
+    0 14px 30px rgba(0, 0, 0, 0.85),
+    0 0 28px rgba(242, 193, 107, 0.34);
+}
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue .cta-icon-box,
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue.hidden + .lobby-cta-card.cta-rogue .cta-icon-box {
+  width: 46px;
+  height: 46px;
+  background: linear-gradient(180deg, #5d421e 0%, #2f200d 100%);
+  border: 1.5px solid var(--df-gold-bright);
+  color: #fff2cc;
+  box-shadow: 0 0 14px rgba(242, 193, 107, 0.32);
+}
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue .cta-title,
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue.hidden + .lobby-cta-card.cta-rogue .cta-title {
+  font-size: 17.5px;
+  font-weight: 900;
+  color: #fff6dc;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.88);
+}
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue .cta-desc,
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue.hidden + .lobby-cta-card.cta-rogue .cta-desc {
   font-size: 11.5px;
+  color: #e6d1a4;
+}
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue .cta-arrow,
+body.shell-portrait-9x16 .lobby-cta-card.cta-continue.hidden + .lobby-cta-card.cta-rogue .cta-arrow {
+  color: var(--df-gold-bright);
+}
+
+/* 최하단 구석 은은한 버전 텍스트 */
+body.shell-portrait-9x16 .lobby-version-mark {
+  position: absolute;
+  right: 14px;
+  bottom: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(214, 198, 168, 0.45);
+  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------

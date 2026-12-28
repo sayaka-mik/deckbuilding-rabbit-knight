@@ -550,6 +550,49 @@ async function testCardDragAtScale(page) {
 }
 
 async function run() {
+  // 5단계 타이틀(로비) 개편 & 통합 설정 모달 검증 시나리오
+  const isStage5 = process.argv.includes('--stage5');
+  const STAGE5_SCENARIOS = [
+    {
+      id: 'L1', key: 'stage5_lobby_continue', label: '5단계 로비 (세이브 있음 — 이어하기 1순위)',
+      setup: () => {
+        window.AppUI.toggleModal('modal-menu', false);
+        window.AppUI.toggleModal('modal-info', false);
+        window.AppUI.toggleModal('modal-audio', false);
+        window.RogueManager.state.active = true;
+        window.RogueManager.state.floor = 12;
+        window.RogueManager.state.hp = 132;
+        window.RogueManager.state.maxHp = 150;
+        window.RogueManager.state.deck = [...window.RogueManager.STARTER_DECK, '004', '047', '008'];
+        window.RogueManager.state.relics = ['001', '006'];
+        window.RogueManager.state.traits = ['001'];
+        window.RogueManager.syncToSaveLedger();
+        window.AppUI.go('screen-start');
+        window.AppUI.renderLobbyLists();
+      }
+    },
+    {
+      id: 'L2', key: 'stage5_lobby_fresh', label: '5단계 로비 (세이브 없음 — 새 출정 1순위 승격)',
+      setup: () => {
+        window.AppUI.toggleModal('modal-audio', false);
+        window.RogueManager.state.active = false;
+        window.RogueManager.syncToSaveLedger();
+        window.AppUI.go('screen-start');
+        window.AppUI.renderLobbyLists();
+      }
+    },
+    {
+      id: 'L3', key: 'stage5_settings_modal', label: '5단계 통합 설정 모달 (오디오 + 전체화면)',
+      setup: () => {
+        window.RogueManager.state.active = true;
+        window.RogueManager.syncToSaveLedger();
+        window.AppUI.go('screen-start');
+        window.AppUI.renderLobbyLists();
+        window.AppUI.openAudioModal();
+      }
+    }
+  ];
+
   // 3단계 집중 시각 감사 시나리오 (전투 3/5/7장, 카드 포커스, 사용 썸네일, 보상, 더미 모달, 적 상태, 로비)
   const isStage3 = process.argv.includes('--stage3');
   const STAGE3_SCENARIOS = [
@@ -656,7 +699,7 @@ async function run() {
     args: ['--no-sandbox', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader']
   });
 
-  const viewports = isStage3
+  const viewports = (isStage3 || isStage5)
     ? [
         { tag: '1280x720', width: 1280, height: 720 },
         { tag: '390x844', width: 390, height: 844 }
@@ -683,9 +726,11 @@ async function run() {
     '24_modal_enemy_status',
     '25_modal_pile_gallery'
   ]);
-  const scenarios = isStage3
-    ? STAGE3_SCENARIOS
-    : (isStress ? SCENARIOS.filter((s) => stressKeys.has(s.key)) : SCENARIOS);
+  const scenarios = isStage5
+    ? STAGE5_SCENARIOS
+    : (isStage3
+      ? STAGE3_SCENARIOS
+      : (isStress ? SCENARIOS.filter((s) => stressKeys.has(s.key)) : SCENARIOS));
   const results = [];
   const dragResults = [];
 
@@ -725,7 +770,7 @@ async function run() {
           await page.evaluate((s) => window.__resetAuditSeed && window.__resetAuditSeed(s), 20261228 + seedNum * 997);
         }
         await page.evaluate(sc.setup);
-        await page.waitForTimeout(280);
+        await page.waitForTimeout(380);
 
         const prefix = isStress ? 'stress_' : '';
         const fileName = `${prefix}${sc.key}_${vp.tag}.png`;
@@ -756,6 +801,24 @@ async function run() {
           issues: metrics.issues,
           consoleErrors: newErrors
         });
+      }
+
+      if (isStage5) {
+        const sfxCheck = await page.evaluate(() => {
+          // 10연타 다단히트 + 컷인 동시 발동 시뮬레이션 후 컴프레서·소프트클리퍼·볼륨 저장 호환 검증
+          window.AppUI.setSfxVolume(100);
+          for (let i = 0; i < 10; i++) window.SFX.hit();
+          window.SFX.cutIn('gold');
+          window.SFX.blockDeflect();
+          const specs100 = window.SFX.getBusSpecs();
+          window.AppUI.setSfxVolume(85);
+          const specs85 = window.SFX.getBusSpecs();
+          return { specs100, specs85 };
+        });
+        console.log(`[SFX CHECK ${vp.tag}]`, JSON.stringify(sfxCheck.specs100));
+        if (!sfxCheck.specs100.hasCompressor || !sfxCheck.specs100.hasSafetyClipper || sfxCheck.specs100.multiplier < 6) {
+          throw new Error('SFX bus verification failed: ' + JSON.stringify(sfxCheck));
+        }
       }
 
       if (isStress || isStage3) {
@@ -807,12 +870,12 @@ async function run() {
     }
   }
 
-  const reportName = isStage3 ? 'stage3_report.json' : (isStress ? 'stress_report.json' : 'report.json');
+  const reportName = isStage5 ? 'stage5_report.json' : (isStage3 ? 'stage3_report.json' : (isStress ? 'stress_report.json' : 'report.json'));
   fs.writeFileSync(path.join(OUT_DIR, reportName), JSON.stringify({ results, dragResults, driftFailures }, null, 2));
 
   const failed = results.filter((r) => !r.pass);
   const dragFailed = dragResults.filter((d) => !d.pass);
-  const modeTitle = isStage3 ? 'STAGE 3 VISUAL AUDIT' : (isStress ? '5-VIEWPORT STRESS' : 'FULL AUDIT');
+  const modeTitle = isStage5 ? 'STAGE 5 LOBBY & SETTINGS AUDIT' : (isStage3 ? 'STAGE 3 VISUAL AUDIT' : (isStress ? '5-VIEWPORT STRESS' : 'FULL AUDIT'));
   console.log(`\n=== ${modeTitle} SUMMARY: ${results.length - failed.length}/${results.length} PASS ===`);
   for (const r of results) {
     const status = r.pass ? 'PASS' : 'FAIL';

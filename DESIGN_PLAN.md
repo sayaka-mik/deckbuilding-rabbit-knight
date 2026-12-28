@@ -43,7 +43,10 @@
 | `src/ui/cardRenderer.js` | `AssetResolver` 기반 일러스트 슬롯(`assets/cards/`) + 프레임 슬롯(`assets/frames/`) + SVG 문장 폴백 렌더링, 일러스트 중심 2단 하이브리드 카드 마크업 | **1단계 · 3단계** |
 | `src/ui/combatCardOverlay.js` | 손패 호버/탭 2단 확대 원문 프리뷰(`#pov-card-inspect-preview`), 좌상단 직전 사용 카드 썸네일(`#pov-last-played-card`), `540px` 전폭 손패 장수별 자동 겹침(`3~5장` 전폭 / `6장+` 가변 겹침) | **3단계** |
 | `src/ui/uiIconSync.js` | 리눅스/헤드리스 `☒` 깨짐 방지를 위한 시스템 이모지 → `iconLibrary.js` 인라인 SVG 자동 치환기 | **3단계** |
-| `src/ui/povStage.js` | 1인칭 POV 적 DOM 스테이지, `povFrame` 프레이밍 적용, `standing`/`attack`/`hit` 상태 머신, 폴백 보완 물리 연출(히트스톱·흔들림·스쿼시·돌진 줌인·플레이어 피격 비네팅·참격 오버레이) | **2단계 · 4단계** |
+| `src/ui/cardVfxConfig.js` | 3계층 카드 컷인(Tier 0/1/2 + 조건부 Tier 2 8종) 선언 테이블 및 기존 스냅샷·로그 기반 조건 판별기 (`DB` 무수정) | **4단계** |
+| `src/ui/povEffects.js` | `#pov-vfx-overlay` 2D SVG/DOM 원샷 연출(참격·발톱·반격 광선·방패 튕겨냄·자해·도트·회피·시전·정화 파동·색조 반전·글리치) | **4단계** |
+| `src/ui/cutinOverlay.js` | Tier 1 선언 띠지(`008` 0.35초 슬림 포함) + Tier 2 사선 일러스트 슬라이드인 + `#pov-env-overlay` 지속 환경 필터(`CTX_SEEKER`/`CTX_MIST_FORTRESS`/`CTX_TEMPEST`) 통합 제어 | **4단계** |
+| `src/ui/povStage.js` | 1인칭 POV 적 DOM 스테이지, `povFrame` 프레이밍 적용, `standing`/`attack`/`hit` 상태 머신, `isFallback` 강도 이원화 + `(피해종류×대상)` 1인칭 정밀 매핑 | **2단계 · 4단계** |
 | `src/ui/shellViewport.js` | 2-레이어 풀블리드 배경 전환(`body[data-active-screen]`) + `540×960` 고정 가상 해상도 균일 스케일러(`ResizeObserver` + `visualViewport`) + `ViewportManager.currentScale` 런타임 동기화 | **2.5단계 · 2.8단계** |
 | `src/stage/battleStage.js` | 2단계에서 캐릭터 3D 리그를 비활성화/제거하고 아웃포커싱 블러·날씨·파티클 전용 3D 배경 모드로 전환 (2.8단계에서 Layer 0 풀블리드 캔버스 호스트에 연결) | **2단계 · 2.8단계** |
 
@@ -108,5 +111,6 @@
 - **3단계 — 다크 판타지 모따기 HUD & 일러스트 중심 2단 카드 UI 리스킨** *(완료)*
   - `styles/tokens.css`, `styles/povCombat.css`, `styles/portraitShell.css`, `src/ui/cardRenderer.js`, `src/ui/combatCardOverlay.js`, `src/ui/uiIconSync.js`, `src/ui/assetResolver.js` (`resolveCardFrame`)
   - 전투 하단 2단 적층 구조(중하단 전경 플레이어 바 + 최하단 `540px` 100% 손패 도크), 모따기 청동·금·청록 HUD, UI 인라인 SVG 아이콘 전량 교체, 포커스 2단 확대 프리뷰 + 좌상단 직전 사용 카드 썸네일 완료
-- **4단계 — 적 3상태 연동 전투 연출 & 폴백 보완 이펙트** *(대기 — 사용자 확인 후 착수)*
-  - `src/ui/povStage.js`에 `standing`/`attack`/`hit` 상태 머신 및 `isFallback` 보완 연출(히트스톱, 고주파 흔들림, 스쿼시&스트레치, 돌진 줌인, 참격 스파크, 플레이어 피격 붉은 비네팅) 연결 + 스토리 1-1~1-6 회귀 검증
+- **4단계 — 적 3상태 연동 전투 연출 & 3계층 컷인·환경 연출 통합** *(완료)*
+  - `src/ui/cardVfxConfig.js`, `src/ui/povEffects.js`, `src/ui/cutinOverlay.js` 신설, `src/ui/povStage.js` 3상태 `isFallback` 강도 이원화 + `(피해×대상)` 정밀 매핑, `src/ui/appUI.js` 구 `CARD_CUTIN_META` 제거 및 `stage:cardPlay` 위임 정리
+  - 스토리 1-1(양쪽 분기)~1-6 회귀 + 조건부 8종 긍정/부정 매트릭스 + 3상태/방향 검증 (`verify_stage4.mjs` 33/33 PASS) + 5개 뷰포트 회귀 (`audit_screens.mjs --stress` 35/35 PASS, 0px 드리프트) 완료
