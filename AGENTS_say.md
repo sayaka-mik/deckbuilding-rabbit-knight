@@ -54,3 +54,10 @@
 
 ### 2026-12-28 12:52
 - [x] v1.24~v1.28 패치노트 추가(patchNotes.js) + 로비 버전 v1.28 갱신 + 전체화면 토글 레거시 가로 잠금 제거(shellViewport.js, manifest.webmanifest, index.html) 및 검증 완료 (남은 이슈: 없음)
+
+### 2026-12-28 13:50
+- [x] 6단계-1: 기존 PNG 원본 assets_originals/ 분리 보관(138MB) + 전 캐릭터(18종)·나나 4상태·카드(49종) 경량 WebP 변환(4.4MB, 96.8% 절감) 및 .gitignore 반영 (남은 이슈: 없음)
+- [x] 6단계-2: 4상태(standing/attack/hit/guard) 매니페스트·AssetResolver(img.decode 선디코딩)·WebP 경로 일괄 연결 (assets.js, assetResolver.js, index.html) (남은 이슈: 없음)
+- [x] 6단계-3: POVStage 4레이어 무깜빡임 스택 + 1A/3A 트리거 매핑 + 동기 다단히트 스태거 큐 구현 (povStage.js, povCombat.css) (남은 이슈: 없음)
+- [x] 6단계-4: 나나 4상태·폴백 호환(27/27)·스토리 4단계(33/33)·로비 5단계(6/6)·5비율 스트레스(35/35, 0px 드리프트) 전수 검증 및 육안 검수 완료 (남은 이슈: 없음)
+- [x] 6단계-5: 복합 스킬(공격+디버프/방어+버프/피격+상태) 시 스탠딩 미복귀 버그 근본 수정 + 공격 전진 돌진(scale 1.24, +5.2%) & 피격 후방 넉백·원근 틸트(rotateX 14°/±7.5°) 연출 강화 + v1.29 패치노트 반영 완료 (남은 이슈: 없음)

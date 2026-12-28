@@ -1,6 +1,7 @@
-# Local reference docs/images and temporary audit artifacts
+# Local reference docs/images, original high-res PNG archives, and temporary audit artifacts
 refs/
 tmp/
+assets_originals/
 check*.png
 
 # Dependencies & OS/editor noise

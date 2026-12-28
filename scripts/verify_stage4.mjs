@@ -319,7 +319,7 @@ async function run() {
 
       // B) 전용 hit 이미지 등록 시 => isFallback=0 + is-fallback-motion 제거
       const enemyId = pov.currentEnemy.enemyId || 'TEST_ENEMY';
-      window.AssetResolver.registerEnemyStateAsset(enemyId, 'hit', './assets/cards/001.png');
+      window.AssetResolver.registerEnemyStateAsset(enemyId, 'hit', './assets/cards/001.webp');
       const resDedicated = pov.triggerEnemyState('hit', 400, { withHitstop: false });
       const hasFallbackAfter = wrap.classList.contains('is-fallback-motion');
 
@@ -334,15 +334,19 @@ async function run() {
       pov._handleFx({ side: 'player', fxClass: 'fx-blue', meta: { kind: 'BLOCKED', isSelfHarm: true, attackerSide: null } });
       const selfBlockOk = !wrap.classList.contains('state-attack') && Boolean(vfx.querySelector('.fx-block-deflect.on-player'));
 
-      // E) 반격(COUNTER) 플레이어 피격 시 적 cast(돌진 금지) + 하향 빔
+      // E) 반격(COUNTER) 플레이어 피격 시 적 attack(6단계 3A 공격·반격 통합) + 하향 빔
       vfx.innerHTML = '';
+      pov._clearQueue();
+      pov.lastBurstActionTs = 0;
       pov._handleFx({ side: 'player', fxClass: 'fx-red', meta: { kind: 'COUNTER', attackerSide: 'enemy' } });
-      const counterDownOk = wrap.classList.contains('state-cast') && !wrap.classList.contains('state-attack') && Boolean(vfx.querySelector('.fx-counter-beam.dir-down'));
+      const counterDownOk = wrap.classList.contains('state-attack') && Boolean(vfx.querySelector('.fx-counter-beam.dir-down'));
 
-      // F) 적 비공격 방어(ARMOR) 시 적 cast + 오라
+      // F) 적 비공격 방어(ARMOR) 시 폴백 적은 cast + 오라 (전용 guard 보유 적은 guard + 오라)
       vfx.innerHTML = '';
+      pov._clearQueue();
+      pov.lastBurstActionTs = 0;
       pov._handleFx({ side: 'enemy', fxClass: 'fx-blue', meta: { kind: 'ARMOR' } });
-      const enemyCastOk = wrap.classList.contains('state-cast') && Boolean(vfx.querySelector('.fx-enemy-cast-aura'));
+      const enemyCastOk = (wrap.classList.contains('state-cast') || wrap.classList.contains('state-guard')) && Boolean(vfx.querySelector('.fx-enemy-cast-aura'));
 
       return {
         resFallback: resFallback?.isFallback,

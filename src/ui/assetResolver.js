@@ -89,7 +89,7 @@ export const AssetResolver = {
   resolveEnemyPortrait({ enemyId = null, enemyName = '', state = 'standing' } = {}) {
     const requestedState = String(state || 'standing');
     const baseSlug = getEnemyBaseSlug(enemyId, enemyName);
-    const povFrame = getPovFrame(enemyName, enemyId);
+    const povFrame = getPovFrame(enemyName, enemyId, requestedState);
     const visual = getCharacterVisual(enemyName, 'enemy');
 
     // 기준 standing URL 결정 (확장 매니페스트 우선 -> 기존 SpriteMap 폴백)
@@ -126,6 +126,27 @@ export const AssetResolver = {
       baseSlug,
       povFrame,
       visual
+    };
+  },
+
+  /**
+   * 적 4상태(standing / attack / hit / guard) 전체 해석 결과 + 고유 URL 목록 반환
+   * - POVStage가 고유 URL만 선마운트(나나=4장, 기존 적=1장)하여 무깜빡임 스왑을 구현할 때 사용
+   */
+  resolveAllEnemyStates({ enemyId = null, enemyName = '', states = ENEMY_PORTRAIT_STATES } = {}) {
+    const byState = {};
+    const uniqueUrlMap = new Map();
+    states.forEach((st) => {
+      const res = this.resolveEnemyPortrait({ enemyId, enemyName, state: st });
+      byState[st] = res;
+      if (res.src && !uniqueUrlMap.has(res.src)) {
+        uniqueUrlMap.set(res.src, res);
+      }
+    });
+    return {
+      byState,
+      uniqueEntries: [...uniqueUrlMap.values()],
+      hasDedicatedMultiState: uniqueUrlMap.size > 1
     };
   },
 
@@ -264,10 +285,18 @@ export const AssetResolver = {
     const p = new Promise((resolve) => {
       const img = new Image();
       img.decoding = 'async';
-      img.onload = () => {
+      const finishOk = () => {
         this.loadedUrls.add(url);
         this.inflightPromises.delete(url);
         resolve({ url, ok: true });
+      };
+      img.onload = () => {
+        // 사전 디코딩(img.decode)으로 전투 중 최초 포즈 전환 시 1프레임 깜빡임 방지
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(finishOk);
+        } else {
+          finishOk();
+        }
       };
       img.onerror = () => {
         this.markUrlFailed(url);

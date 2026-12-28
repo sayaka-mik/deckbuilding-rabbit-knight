@@ -9,12 +9,13 @@
  * ============================================================================
  */
 
-// 지원하는 적 포트레이트 표준 상태 목록 (향후 'defend', 'phase2' 등 확장 가능)
-export const ENEMY_PORTRAIT_STATES = ['standing', 'attack', 'hit'];
+// 지원하는 적 포트레이트 표준 4상태 목록 (스탠딩 / 공격·반격 / 피격·도트 / 방어 성공·방어 시전)
+export const ENEMY_PORTRAIT_STATES = ['standing', 'attack', 'hit', 'guard'];
 
-// 1인칭 POV 클로즈업 기본 프레이밍 메타 (1662x2432 전신 누끼 기준, 상단 적 HP바·얼굴/토끼귀 겹침 방지)
+// 1인칭 POV 클로즈업 기본 프레이밍 메타 (전신 누끼 기준, 상단 적 HP바·얼굴/토끼귀 겹침 방지)
 export const DEFAULT_POV_FRAME = {
   scale: 1.21,   // 클로즈업 확대 배율
+  offsetX: 0,    // 수평 미세 보정 (%, 상태별 중심축 편차 보정용)
   offsetY: 20.5, // 상단 여백 보정 (%, 540×960 기준 패시브 바 포함 상단 HP바 아래로 토끼귀·얼굴 여유 확보)
   anchorY: 0     // transform-origin Y 기준 (%)
 };
@@ -30,34 +31,34 @@ export const DEFAULT_VISUAL_PRESET = {
   povFrame: { ...DEFAULT_POV_FRAME }
 };
 
-// 캐릭터명 <-> 기존 스탠딩 이미지 파일 경로 매핑 사전 (기존 키 100% 유지)
+// 캐릭터명 <-> 경량 WebP 스탠딩 이미지 파일 경로 매핑 사전 (원본 PNG는 assets_originals/ 보관)
 export const SpriteMap = {
   '메인 로고': './assets/logo.png',
-  '토끼기사 스탠딩': './assets/the_knight.png',
-  '토끼기사': './assets/knight.png',
-  '석궁병 제나': './assets/jena.png',
-  '굴토끼': './assets/grabbit.png',
-  '태엽토끼': './assets/taprabbit.png',
-  '독니토끼': './assets/porabbit.png',
-  '설산의 기사': './assets/winterknight.png',
-  '토끼마녀 시향': './assets/witchrabbit.png',
-  '비시즌 석궁병 제나': './assets/jena.png',
-  '시즌 제나': './assets/jena.png',
-  '두더지파 보스 주리': './assets/juri.png',
-  '탈영병 산토': './assets/santo.png',
-  '토끼수녀 나엘': './assets/nael.png',
-  '물토끼 바바': './assets/baba.png',
-  '눈토끼 우메': './assets/ume.png',
-  '토끼닌자 엘': './assets/ninja_l.png',
-  '토끼거북 샤미': './assets/shami.png',
-  '토끼무희': './assets/dancer.png',
-  '무당왕 쟌느': './assets/jeanne.png',
-  '좀비토끼 나나': './assets/nana.png',
-  '어뢰 바바': './assets/baba.png',
-  '대천사토끼 나엘': './assets/nael.png',
-  '토끼굴의 마피아': './assets/grabbit.png',
-  '부귀영화': './assets/witchrabbit.png',
-  '데우스 엑스 마키나': './assets/taprabbit.png'
+  '토끼기사 스탠딩': './assets/the_knight.webp',
+  '토끼기사': './assets/knight.webp',
+  '석궁병 제나': './assets/jena.webp',
+  '굴토끼': './assets/grabbit.webp',
+  '태엽토끼': './assets/taprabbit.webp',
+  '독니토끼': './assets/porabbit.webp',
+  '설산의 기사': './assets/winterknight.webp',
+  '토끼마녀 시향': './assets/witchrabbit.webp',
+  '비시즌 석궁병 제나': './assets/jena.webp',
+  '시즌 제나': './assets/jena.webp',
+  '두더지파 보스 주리': './assets/juri.webp',
+  '탈영병 산토': './assets/santo.webp',
+  '토끼수녀 나엘': './assets/nael.webp',
+  '물토끼 바바': './assets/baba.webp',
+  '눈토끼 우메': './assets/ume.webp',
+  '토끼닌자 엘': './assets/ninja_l.webp',
+  '토끼거북 샤미': './assets/shami.webp',
+  '토끼무희': './assets/dancer.webp',
+  '무당왕 쟌느': './assets/jeanne.webp',
+  '좀비토끼 나나': './assets/nana.webp',
+  '어뢰 바바': './assets/baba.webp',
+  '대천사토끼 나엘': './assets/nael.webp',
+  '토끼굴의 마피아': './assets/grabbit.webp',
+  '부귀영화': './assets/witchrabbit.webp',
+  '데우스 엑스 마키나': './assets/taprabbit.webp'
 };
 
 /**
@@ -116,17 +117,18 @@ export const ENEMY_BASE_SLUGS = {
 };
 
 /**
- * 적 3상태(standing / attack / hit) 일러스트 매니페스트
- * - 추후 assets/enemies/{slug}/{state}.webp 또는 assets/enemies/{enemyId}/{state}.webp 추가 시
- *   이 사전에 등록하면 404 지연 없이 즉시 적용됩니다. (미등록 상태는 standing으로 자동 폴백)
- * 예시:
- *   jena: {
- *     standing: './assets/enemies/jena/standing.webp',
- *     attack: './assets/enemies/jena/attack.webp',
- *     hit: './assets/enemies/jena/hit.webp'
- *   }
+ * 적 4상태(standing / attack / hit / guard) 일러스트 매니페스트
+ * - assets/enemies/{slug}/{state}.webp 또는 assets/enemies/{enemyId}/{state}.webp 등록 시
+ *   404 지연 없이 즉시 적용되며, 미등록 상태/적은 자동으로 standing 폴백(isFallback: true)으로 동작합니다.
  */
-export const ENEMY_STATE_ASSETS = {};
+export const ENEMY_STATE_ASSETS = {
+  nana: {
+    standing: './assets/enemies/nana/standing.webp',
+    attack: './assets/enemies/nana/attack.webp',
+    hit: './assets/enemies/nana/hit.webp',
+    guard: './assets/enemies/nana/guard.webp'
+  }
+};
 
 /**
  * 카드 일러스트 매니페스트 (cardId -> 경로 문자열 또는 { src, focalX, focalY, zoom })
@@ -142,55 +144,55 @@ export const ENEMY_STATE_ASSETS = {};
  * ──────────────────────────────────────────────────────────────────────────────
  */
 export const CARD_ART_ASSETS = {
-  '001': { src: './assets/cards/001.png', focalX: 60, focalY: 86, zoom: 1.55 }, // 연속 때리기 (하단 검격 액션 중심 크롭)
-  '002': { src: './assets/cards/002.png', focalX: 44, focalY: 28, zoom: 1.04 }, // 토끼의 투지 (귀·눈·발도 자세)
-  '003': { src: './assets/cards/003.png', focalX: 50, focalY: 34, zoom: 1.15 }, // 저주 (의자에 앉은 마녀)
-  '004': { src: './assets/cards/004.png', focalX: 48, focalY: 36, zoom: 1.12 }, // 강제정산 (하찮다는 듯한 클로징)
-  '005': { src: './assets/cards/005.png', focalX: 54, focalY: 38, zoom: 1.12 }, // 출혈 (단검 든 마피아 주리)
-  '006': { src: './assets/cards/006.png', focalX: 50, focalY: 36, zoom: 1.08 }, // 보존계약 (계약서와 만년필 주리)
-  '007': { src: './assets/cards/007.png', focalX: 52, focalY: 42, zoom: 1.06 }, // 반격 (웃으면서 때리는 우메)
-  '008': { src: './assets/cards/008.png', focalX: 52, focalY: 34, zoom: 1.04 }, // 토끼기사의 지혜 (반짝임 손짓)
-  '009': { src: './assets/cards/009.png', focalX: 44, focalY: 32, zoom: 1.04 }, // 숭고 (눈 감고 기도)
-  '010': { src: './assets/cards/010.png', focalX: 50, focalY: 46, zoom: 1.12 }, // 얼음방패 (허공의 마법 얼음 방패)
-  '011': { src: './assets/cards/011.png', focalX: 46, focalY: 44, zoom: 1.04 }, // 용자의 행운 (주사위·부적 흩뿌리는 쟌느)
-  '012': { src: './assets/cards/012.png', focalX: 50, focalY: 36, zoom: 1.08 }, // 착란 (음험한 미소와 악령)
-  '013': { src: './assets/cards/013.png', focalX: 34, focalY: 48, zoom: 1.48 }, // 복수 (돌진 공격 산토)
-  '014': { src: './assets/cards/014.png', focalX: 46, focalY: 56, zoom: 1.38 }, // 독사검 (칼날 인챈트 닌자 엘)
-  '015': { src: './assets/cards/015.png', focalX: 50, focalY: 38, zoom: 1.06 }, // 공평한 카라보스 (빵 나눠주는 우메)
-  '016': { src: './assets/cards/016.png', focalX: 50, focalY: 42, zoom: 1.06 }, // 토끼굴의 기억 (불안한 굴토끼 클로징)
-  '017': { src: './assets/cards/017.png', focalX: 48, focalY: 36, zoom: 1.08 }, // 설산의 독배 (잔 높이 든 설산의 기사)
-  '018': { src: './assets/cards/018.png', focalX: 54, focalY: 52, zoom: 1.28 }, // 나팔소리 (뒤돌아보는 설산의 기사)
-  '019': { src: './assets/cards/019.png', focalX: 50, focalY: 66, zoom: 1.22 }, // 얼어붙은 바다여 (금 간 얼음바다 와이드)
-  '020': { src: './assets/cards/020.png', focalX: 56, focalY: 46, zoom: 1.04 }, // 무지몽매 (플랫 매트 클로징)
-  '021': { src: './assets/cards/021.png', focalX: 52, focalY: 40, zoom: 1.04 }, // 감각 개화 (밤하늘 뒤돌아봄)
-  '022': { src: './assets/cards/022.png', focalX: 56, focalY: 52, zoom: 1.18 }, // 토끼풀 (들풀과 꽃 길가 샤미)
-  '023': { src: './assets/cards/023.png', focalX: 50, focalY: 48, zoom: 1.38 }, // 스텝 밟기 (역동적 회전 바람 스텝)
-  '024': { src: './assets/cards/024.png', focalX: 50, focalY: 38, zoom: 1.12 }, // 끼토산 (꼭두각시 태엽토끼)
-  '025': { src: './assets/cards/025.png', focalX: 50, focalY: 46, zoom: 1.06 }, // 토끼남작의 이빨 (깨무는 좀비토끼 클로징)
-  '026': { src: './assets/cards/026.png', focalX: 48, focalY: 42, zoom: 1.06 }, // 실명 (연막탄 던지는 독니토끼)
-  '027': { src: './assets/cards/027.png', focalX: 70, focalY: 46, zoom: 1.50 }, // 전화위복 (풀숲 정비 산토)
-  '028': { src: './assets/cards/028.png', focalX: 30, focalY: 56, zoom: 1.15 }, // 토끼시종의 부름 (빈 들판 뒷모습)
-  '029': { src: './assets/cards/029.png', focalX: 54, focalY: 58, zoom: 1.08 }, // 눈사태 (쏟아지는 눈더미와 설산의 기사)
-  '030': { src: './assets/cards/030.png', focalX: 50, focalY: 60, zoom: 1.12 }, // 안개얼음성채 (얼음궁전 와이드)
-  '031': { src: './assets/cards/031.png', focalX: 52, focalY: 42, zoom: 1.06 }, // 굴절 (마도서와 기하학 마법)
-  '032': { src: './assets/cards/032.png', focalX: 50, focalY: 52, zoom: 1.15 }, // 참을성 없는 설리반 (질린 겨울기사와 그림자들)
-  '033': { src: './assets/cards/033.png', focalX: 48, focalY: 42, zoom: 1.32 }, // 산토끼습격 (풀숲 돌진 산토)
-  '034': { src: './assets/cards/034.png', focalX: 52, focalY: 44, zoom: 1.14 }, // 체온교환 (입김 부는 우메)
-  '035': { src: './assets/cards/035.png', focalX: 38, focalY: 40, zoom: 1.08 }, // 토끼제독의 모자 (해상 갑판 바바)
-  '036': { src: './assets/cards/036.png', focalX: 50, focalY: 44, zoom: 1.04 }, // 환영모자 (마녀모자 클로징)
-  '037': { src: './assets/cards/037.png', focalX: 50, focalY: 32, zoom: 1.18 }, // 살랑거리는 토끼귀 (귀 강조 클로징)
-  '038': { src: './assets/cards/038.png', focalX: 50, focalY: 50, zoom: 1.12 }, // 버니합 (공중제비 독니토끼)
-  '039': { src: './assets/cards/039.png', focalX: 50, focalY: 32, zoom: 1.38 }, // 토끼마녀의 금고 (보물함 여는 시향)
-  '040': { src: './assets/cards/040.png', focalX: 48, focalY: 78, zoom: 1.75 }, // 희망의 기사 (여명 구름과 검 짚은 기사)
-  '041': { src: './assets/cards/041.png', focalX: 38, focalY: 45, zoom: 1.65 }, // 토끼기사의 고집불통 (측면 행진)
-  '042': { src: './assets/cards/042.png', focalX: 50, focalY: 46, zoom: 1.38 }, // 생명보험 (안경 치켜올리는 주리 클로징)
-  '043': { src: './assets/cards/043.png', focalX: 50, focalY: 22, zoom: 1.04 }, // Z O M (폐허의 좀비 나나 — 얼굴 중심 크롭)
-  '044': { src: './assets/cards/044.png', focalX: 50, focalY: 50, zoom: 1.08 }, // 신성의식 (플랫 매트 성당 기도 나엘)
-  '045': { src: './assets/cards/045.png', focalX: 68, focalY: 58, zoom: 1.52 }, // 피해망상 (구석에서 떠는 굴토끼)
-  '046': { src: './assets/cards/046.png', focalX: 48, focalY: 44, zoom: 1.08 }, // 토끼시종의 만능 꾸러미 (꾸러미 뒤적임)
-  '047': { src: './assets/cards/047.png', focalX: 48, focalY: 46, zoom: 1.25 }, // 폭풍검 (어두운 빗속의 토끼기사)
-  '048': { src: './assets/cards/048.png', focalX: 50, focalY: 46, zoom: 1.12 }, // 튜닝치아 (입 벌린 나나+파티클 클로징)
-  '901': { src: './assets/cards/901.png', focalX: 50, focalY: 40, zoom: 1.08 }  // 오류코드 (디지털 경고창과 태엽토끼)
+  '001': { src: './assets/cards/001.webp', focalX: 60, focalY: 86, zoom: 1.55 }, // 연속 때리기 (하단 검격 액션 중심 크롭)
+  '002': { src: './assets/cards/002.webp', focalX: 44, focalY: 28, zoom: 1.04 }, // 토끼의 투지 (귀·눈·발도 자세)
+  '003': { src: './assets/cards/003.webp', focalX: 50, focalY: 34, zoom: 1.15 }, // 저주 (의자에 앉은 마녀)
+  '004': { src: './assets/cards/004.webp', focalX: 48, focalY: 36, zoom: 1.12 }, // 강제정산 (하찮다는 듯한 클로징)
+  '005': { src: './assets/cards/005.webp', focalX: 54, focalY: 38, zoom: 1.12 }, // 출혈 (단검 든 마피아 주리)
+  '006': { src: './assets/cards/006.webp', focalX: 50, focalY: 36, zoom: 1.08 }, // 보존계약 (계약서와 만년필 주리)
+  '007': { src: './assets/cards/007.webp', focalX: 52, focalY: 42, zoom: 1.06 }, // 반격 (웃으면서 때리는 우메)
+  '008': { src: './assets/cards/008.webp', focalX: 52, focalY: 34, zoom: 1.04 }, // 토끼기사의 지혜 (반짝임 손짓)
+  '009': { src: './assets/cards/009.webp', focalX: 44, focalY: 32, zoom: 1.04 }, // 숭고 (눈 감고 기도)
+  '010': { src: './assets/cards/010.webp', focalX: 50, focalY: 46, zoom: 1.12 }, // 얼음방패 (허공의 마법 얼음 방패)
+  '011': { src: './assets/cards/011.webp', focalX: 46, focalY: 44, zoom: 1.04 }, // 용자의 행운 (주사위·부적 흩뿌리는 쟌느)
+  '012': { src: './assets/cards/012.webp', focalX: 50, focalY: 36, zoom: 1.08 }, // 착란 (음험한 미소와 악령)
+  '013': { src: './assets/cards/013.webp', focalX: 34, focalY: 48, zoom: 1.48 }, // 복수 (돌진 공격 산토)
+  '014': { src: './assets/cards/014.webp', focalX: 46, focalY: 56, zoom: 1.38 }, // 독사검 (칼날 인챈트 닌자 엘)
+  '015': { src: './assets/cards/015.webp', focalX: 50, focalY: 38, zoom: 1.06 }, // 공평한 카라보스 (빵 나눠주는 우메)
+  '016': { src: './assets/cards/016.webp', focalX: 50, focalY: 42, zoom: 1.06 }, // 토끼굴의 기억 (불안한 굴토끼 클로징)
+  '017': { src: './assets/cards/017.webp', focalX: 48, focalY: 36, zoom: 1.08 }, // 설산의 독배 (잔 높이 든 설산의 기사)
+  '018': { src: './assets/cards/018.webp', focalX: 54, focalY: 52, zoom: 1.28 }, // 나팔소리 (뒤돌아보는 설산의 기사)
+  '019': { src: './assets/cards/019.webp', focalX: 50, focalY: 66, zoom: 1.22 }, // 얼어붙은 바다여 (금 간 얼음바다 와이드)
+  '020': { src: './assets/cards/020.webp', focalX: 56, focalY: 46, zoom: 1.04 }, // 무지몽매 (플랫 매트 클로징)
+  '021': { src: './assets/cards/021.webp', focalX: 52, focalY: 40, zoom: 1.04 }, // 감각 개화 (밤하늘 뒤돌아봄)
+  '022': { src: './assets/cards/022.webp', focalX: 56, focalY: 52, zoom: 1.18 }, // 토끼풀 (들풀과 꽃 길가 샤미)
+  '023': { src: './assets/cards/023.webp', focalX: 50, focalY: 48, zoom: 1.38 }, // 스텝 밟기 (역동적 회전 바람 스텝)
+  '024': { src: './assets/cards/024.webp', focalX: 50, focalY: 38, zoom: 1.12 }, // 끼토산 (꼭두각시 태엽토끼)
+  '025': { src: './assets/cards/025.webp', focalX: 50, focalY: 46, zoom: 1.06 }, // 토끼남작의 이빨 (깨무는 좀비토끼 클로징)
+  '026': { src: './assets/cards/026.webp', focalX: 48, focalY: 42, zoom: 1.06 }, // 실명 (연막탄 던지는 독니토끼)
+  '027': { src: './assets/cards/027.webp', focalX: 70, focalY: 46, zoom: 1.50 }, // 전화위복 (풀숲 정비 산토)
+  '028': { src: './assets/cards/028.webp', focalX: 30, focalY: 56, zoom: 1.15 }, // 토끼시종의 부름 (빈 들판 뒷모습)
+  '029': { src: './assets/cards/029.webp', focalX: 54, focalY: 58, zoom: 1.08 }, // 눈사태 (쏟아지는 눈더미와 설산의 기사)
+  '030': { src: './assets/cards/030.webp', focalX: 50, focalY: 60, zoom: 1.12 }, // 안개얼음성채 (얼음궁전 와이드)
+  '031': { src: './assets/cards/031.webp', focalX: 52, focalY: 42, zoom: 1.06 }, // 굴절 (마도서와 기하학 마법)
+  '032': { src: './assets/cards/032.webp', focalX: 50, focalY: 52, zoom: 1.15 }, // 참을성 없는 설리반 (질린 겨울기사와 그림자들)
+  '033': { src: './assets/cards/033.webp', focalX: 48, focalY: 42, zoom: 1.32 }, // 산토끼습격 (풀숲 돌진 산토)
+  '034': { src: './assets/cards/034.webp', focalX: 52, focalY: 44, zoom: 1.14 }, // 체온교환 (입김 부는 우메)
+  '035': { src: './assets/cards/035.webp', focalX: 38, focalY: 40, zoom: 1.08 }, // 토끼제독의 모자 (해상 갑판 바바)
+  '036': { src: './assets/cards/036.webp', focalX: 50, focalY: 44, zoom: 1.04 }, // 환영모자 (마녀모자 클로징)
+  '037': { src: './assets/cards/037.webp', focalX: 50, focalY: 32, zoom: 1.18 }, // 살랑거리는 토끼귀 (귀 강조 클로징)
+  '038': { src: './assets/cards/038.webp', focalX: 50, focalY: 50, zoom: 1.12 }, // 버니합 (공중제비 독니토끼)
+  '039': { src: './assets/cards/039.webp', focalX: 50, focalY: 32, zoom: 1.38 }, // 토끼마녀의 금고 (보물함 여는 시향)
+  '040': { src: './assets/cards/040.webp', focalX: 48, focalY: 78, zoom: 1.75 }, // 희망의 기사 (여명 구름과 검 짚은 기사)
+  '041': { src: './assets/cards/041.webp', focalX: 38, focalY: 45, zoom: 1.65 }, // 토끼기사의 고집불통 (측면 행진)
+  '042': { src: './assets/cards/042.webp', focalX: 50, focalY: 46, zoom: 1.38 }, // 생명보험 (안경 치켜올리는 주리 클로징)
+  '043': { src: './assets/cards/043.webp', focalX: 50, focalY: 22, zoom: 1.04 }, // Z O M (폐허의 좀비 나나 — 얼굴 중심 크롭)
+  '044': { src: './assets/cards/044.webp', focalX: 50, focalY: 50, zoom: 1.08 }, // 신성의식 (플랫 매트 성당 기도 나엘)
+  '045': { src: './assets/cards/045.webp', focalX: 68, focalY: 58, zoom: 1.52 }, // 피해망상 (구석에서 떠는 굴토끼)
+  '046': { src: './assets/cards/046.webp', focalX: 48, focalY: 44, zoom: 1.08 }, // 토끼시종의 만능 꾸러미 (꾸러미 뒤적임)
+  '047': { src: './assets/cards/047.webp', focalX: 48, focalY: 46, zoom: 1.25 }, // 폭풍검 (어두운 빗속의 토끼기사)
+  '048': { src: './assets/cards/048.webp', focalX: 50, focalY: 46, zoom: 1.12 }, // 튜닝치아 (입 벌린 나나+파티클 클로징)
+  '901': { src: './assets/cards/901.webp', focalX: 50, focalY: 40, zoom: 1.08 }  // 오류코드 (디지털 경고창과 태엽토끼)
 };
 
 /**
@@ -247,13 +249,16 @@ export function getEnemyBaseSlug(enemyId, enemyName) {
   return null;
 }
 
-export function getPovFrame(name, enemyId = null) {
-  const byId = enemyId ? CharacterVisualOverrides[enemyId]?.povFrame : null;
-  const byName = name ? CharacterVisualOverrides[name]?.povFrame : null;
+export function getPovFrame(name, enemyId = null, state = 'standing') {
+  const byNameOv = name ? CharacterVisualOverrides[name] : null;
+  const byIdOv = enemyId ? CharacterVisualOverrides[enemyId] : null;
+  const st = String(state || 'standing');
   return {
     ...DEFAULT_POV_FRAME,
-    ...(byName || {}),
-    ...(byId || {})
+    ...(byNameOv?.povFrame || {}),
+    ...(byIdOv?.povFrame || {}),
+    ...(byNameOv?.statePovFrames?.[st] || {}),
+    ...(byIdOv?.statePovFrames?.[st] || {})
   };
 }
 
