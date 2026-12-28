@@ -24,9 +24,10 @@ export const ShellViewport = {
     if (this.mounted || typeof window === 'undefined' || typeof document === 'undefined') return;
     this.mounted = true;
 
-    // 로직 동결 파일(src/core/viewportManager.js) 무수정 상태로 applyLayout을 540×960 스케일러로 통합
+    // 로직 동결 파일(src/core/viewportManager.js) 무수정 상태로 applyLayout/toggleFullscreen을 540×960 세로 쉘로 통합
     ViewportManager.applyLayout = () => this.applyVirtualResolution();
     ViewportManager.getAspectLabel = () => '📐 9:16 고정 (540×960)';
+    ViewportManager.toggleFullscreen = () => this.toggleFullscreen();
 
     const sync = () => this.applyVirtualResolution();
     window.addEventListener('resize', sync);
@@ -65,6 +66,51 @@ export const ShellViewport = {
 
   applyPortraitShell() {
     this.applyVirtualResolution();
+  },
+
+  async toggleFullscreen() {
+    const doc = document;
+    const root = document.documentElement;
+
+    if (ViewportManager.isFullscreen()) {
+      try {
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch { /* ignore */ }
+        }
+      } catch {
+        // ignore exit errors
+      }
+      this.applyVirtualResolution();
+      setTimeout(() => this.applyVirtualResolution(), 120);
+      return false;
+    }
+
+    if (!ViewportManager.isFullscreenSupported()) {
+      ViewportManager._toast('📱 iOS Safari는 공유 → [홈 화면에 추가]로 전체화면 실행을 지원합니다.');
+      return false;
+    }
+
+    try {
+      if (root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: 'hide' }).catch(() => root.requestFullscreen());
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      }
+      // 9:16 세로 쉘 기준: 레거시 가로 잠금(landscape) 제거 — 모바일 기기에서만 세로(portrait) 방향 유지 시도
+      const { width, height } = this.getViewportSize();
+      const isPhonePortraitTarget = height >= width || Math.min(width, height) < 600;
+      if (isPhonePortraitTarget && screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('portrait').catch(() => {});
+      }
+      this.applyVirtualResolution();
+      setTimeout(() => this.applyVirtualResolution(), 120);
+      return true;
+    } catch {
+      ViewportManager._toast('전체화면 전환이 브라우저에서 차단되었습니다. 다시 한 번 눌러주세요.');
+      return false;
+    }
   },
 
   applyVirtualResolution() {
