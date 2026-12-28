@@ -1,10 +1,23 @@
 /**
  * ============================================================================
- * 캐릭터 에셋 경로 및 표시 영역 통합 설정 (src/config/assets.js)
- * - 추후 ./assets/*.png 이미지를 교체하거나 누끼(char.png 스타일)를 적용할 때
- *   이 파일만 수정하면 DOM(로고/스탠딩/폴백)과 Three.js 전투 무대에 일괄 반영됩니다.
+ * 캐릭터·카드 에셋 경로, 3상태 매니페스트 및 1인칭 POV 프레이밍 설정 (src/config/assets.js)
+ * - 기존 SpriteMap / getAssetUrl / getCharacterVisual 100% 하위 호환 유지
+ * - 추후 확장 폴더 규격:
+ *   · 적 3상태: ./assets/enemies/{slug_or_enemyId}/{standing|attack|hit}.webp|png
+ *   · 카드 일러: ./assets/cards/{cardId}.webp|png
+ * - 토끼귀가 상단 적 HP바·인텐트와 겹치지 않도록 캐릭터별 povFrame 메타 제공
  * ============================================================================
  */
+
+// 지원하는 적 포트레이트 표준 상태 목록 (향후 'defend', 'phase2' 등 확장 가능)
+export const ENEMY_PORTRAIT_STATES = ['standing', 'attack', 'hit'];
+
+// 1인칭 POV 클로즈업 기본 프레이밍 메타 (1662x2432 전신 누끼 기준, 상단 적 HP바·얼굴/토끼귀 겹침 방지)
+export const DEFAULT_POV_FRAME = {
+  scale: 1.21,   // 클로즈업 확대 배율
+  offsetY: 20.5, // 상단 여백 보정 (%, 540×960 기준 패시브 바 포함 상단 HP바 아래로 토끼귀·얼굴 여유 확보)
+  anchorY: 0     // transform-origin Y 기준 (%)
+};
 
 // 기본 캐릭터 표시 프리셋 (고해상도 전신 일러스트 기준)
 export const DEFAULT_VISUAL_PRESET = {
@@ -13,10 +26,11 @@ export const DEFAULT_VISUAL_PRESET = {
   domSize: 'contain',        // DOM 표시 크기 ('cover' | 'contain')
   stageScale: [2.85, 2.85],  // Three.js 전투 무대 위 스프라이트 기준 높이/비율
   stageOffset: [0, 0.04],    // Three.js 무대 위 미세 좌표 보정 [x, y]
-  flipX: false               // 좌우 반전 여부
+  flipX: false,              // 좌우 반전 여부
+  povFrame: { ...DEFAULT_POV_FRAME }
 };
 
-// 캐릭터명 <-> 이미지 파일 경로 매핑 사전 (기존 키 유지)
+// 캐릭터명 <-> 기존 스탠딩 이미지 파일 경로 매핑 사전 (기존 키 100% 유지)
 export const SpriteMap = {
   '메인 로고': './assets/logo.png',
   '토끼기사 스탠딩': './assets/the_knight.png',
@@ -47,22 +61,200 @@ export const SpriteMap = {
 };
 
 /**
- * 캐릭터별 표시 영역 커스텀 오버라이드
+ * EnemyDB ID / 캐릭터명 -> 기본 캐릭터 에셋 슬러그 매핑
+ * - 6개 PNG를 12종 적이 공유하므로 enemyId 우선 조회 후 baseSlug로 폴백할 때 사용
+ */
+export const ENEMY_BASE_SLUGS = {
+  // EnemyDB IDs (22종)
+  COAL_MOLE: 'grabbit',
+  RUSTY_SOLDIER: 'taprabbit',
+  WASP_SWARM: 'porabbit',
+  OFFSEASON_ZENA: 'jena',
+  NUN_NAEL: 'nael',
+  WATER_BABA: 'baba',
+  SNOW_UME: 'ume',
+  ELITE_SEASON_ZENA: 'jena',
+  ELITE_MIRROR_KNIGHT: 'winterknight',
+  ELITE_ZOMBIE_NANA: 'nana',
+  ELITE_TORPEDO_BABA: 'baba',
+  BOSS_JURI: 'juri',
+  BOSS_SANTO: 'santo',
+  NINJA_L: 'ninja_l',
+  TURTLE_SHAMI: 'shami',
+  RABBIT_DANCER: 'dancer',
+  BOSS_JEANNE: 'jeanne',
+  BOSS_SIHYANG: 'witchrabbit',
+  BOSS_ARCHANGEL_NAEL: 'nael',
+  DREAM_BOSS_MAFIA_MOLE: 'grabbit',
+  DREAM_BOSS_WEALTH_GLORY: 'witchrabbit',
+  DREAM_BOSS_DEUS_EX_MACHINA: 'taprabbit',
+  // 스토리 등 enemyId 미지정 시 캐릭터명 폴백용
+  '토끼기사': 'knight',
+  '석궁병 제나': 'jena',
+  '비시즌 석궁병 제나': 'jena',
+  '시즌 제나': 'jena',
+  '굴토끼': 'grabbit',
+  '토끼굴의 마피아': 'grabbit',
+  '태엽토끼': 'taprabbit',
+  '데우스 엑스 마키나': 'taprabbit',
+  '독니토끼': 'porabbit',
+  '설산의 기사': 'winterknight',
+  '토끼마녀 시향': 'witchrabbit',
+  '부귀영화': 'witchrabbit',
+  '두더지파 보스 주리': 'juri',
+  '탈영병 산토': 'santo',
+  '토끼수녀 나엘': 'nael',
+  '대천사토끼 나엘': 'nael',
+  '물토끼 바바': 'baba',
+  '어뢰 바바': 'baba',
+  '눈토끼 우메': 'ume',
+  '토끼닌자 엘': 'ninja_l',
+  '토끼거북 샤미': 'shami',
+  '토끼무희': 'dancer',
+  '무당왕 쟌느': 'jeanne',
+  '좀비토끼 나나': 'nana'
+};
+
+/**
+ * 적 3상태(standing / attack / hit) 일러스트 매니페스트
+ * - 추후 assets/enemies/{slug}/{state}.webp 또는 assets/enemies/{enemyId}/{state}.webp 추가 시
+ *   이 사전에 등록하면 404 지연 없이 즉시 적용됩니다. (미등록 상태는 standing으로 자동 폴백)
+ * 예시:
+ *   jena: {
+ *     standing: './assets/enemies/jena/standing.webp',
+ *     attack: './assets/enemies/jena/attack.webp',
+ *     hit: './assets/enemies/jena/hit.webp'
+ *   }
+ */
+export const ENEMY_STATE_ASSETS = {};
+
+/**
+ * 카드 일러스트 매니페스트 (cardId -> 경로 문자열 또는 { src, focalX, focalY, zoom })
+ * ──────────────────────────────────────────────────────────────────────────────
+ * [에셋 추가 / 교체 방법]
+ * 1) 이미지 파일을 ./assets/cards/{카드ID3자리}.png (또는 .webp) 로 저장
+ *    (카드 ID는 도감/카드 좌하단 #001, #002, #008 ... 번호와 동일)
+ * 2) 아래 CARD_ART_ASSETS 객체에 1줄 등록하면 즉시 카드 일러스트로 자동 표시됩니다.
+ *    · 기본 등록:   '005': './assets/cards/005.png',
+ *    · 크롭 조정:   '001': { src: './assets/cards/001.png', focalX: 58, focalY: 82, zoom: 1.35 },
+ * 3) 이미 등록된 카드의 그림만 바꾸려면 assets/cards/{id}.png 파일을 덮어쓰기만 하면 됩니다.
+ * 4) 미등록 또는 파일 로드 실패 시 기존 iconLibrary.js SVG 문장 프레임으로 자동 폴백됩니다.
+ * ──────────────────────────────────────────────────────────────────────────────
+ */
+export const CARD_ART_ASSETS = {
+  '001': { src: './assets/cards/001.png', focalX: 60, focalY: 86, zoom: 1.55 }, // 연속 때리기 (하단 검격 액션 중심 크롭)
+  '002': { src: './assets/cards/002.png', focalX: 44, focalY: 28, zoom: 1.04 }, // 토끼의 투지 (귀·눈·발도 자세)
+  '003': { src: './assets/cards/003.png', focalX: 50, focalY: 34, zoom: 1.15 }, // 저주 (의자에 앉은 마녀)
+  '004': { src: './assets/cards/004.png', focalX: 48, focalY: 36, zoom: 1.12 }, // 강제정산 (하찮다는 듯한 클로징)
+  '005': { src: './assets/cards/005.png', focalX: 54, focalY: 38, zoom: 1.12 }, // 출혈 (단검 든 마피아 주리)
+  '006': { src: './assets/cards/006.png', focalX: 50, focalY: 36, zoom: 1.08 }, // 보존계약 (계약서와 만년필 주리)
+  '007': { src: './assets/cards/007.png', focalX: 52, focalY: 42, zoom: 1.06 }, // 반격 (웃으면서 때리는 우메)
+  '008': { src: './assets/cards/008.png', focalX: 52, focalY: 34, zoom: 1.04 }, // 토끼기사의 지혜 (반짝임 손짓)
+  '009': { src: './assets/cards/009.png', focalX: 44, focalY: 32, zoom: 1.04 }, // 숭고 (눈 감고 기도)
+  '010': { src: './assets/cards/010.png', focalX: 50, focalY: 46, zoom: 1.12 }, // 얼음방패 (허공의 마법 얼음 방패)
+  '011': { src: './assets/cards/011.png', focalX: 46, focalY: 44, zoom: 1.04 }, // 용자의 행운 (주사위·부적 흩뿌리는 쟌느)
+  '012': { src: './assets/cards/012.png', focalX: 50, focalY: 36, zoom: 1.08 }, // 착란 (음험한 미소와 악령)
+  '013': { src: './assets/cards/013.png', focalX: 34, focalY: 48, zoom: 1.48 }, // 복수 (돌진 공격 산토)
+  '014': { src: './assets/cards/014.png', focalX: 46, focalY: 56, zoom: 1.38 }, // 독사검 (칼날 인챈트 닌자 엘)
+  '015': { src: './assets/cards/015.png', focalX: 50, focalY: 38, zoom: 1.06 }, // 공평한 카라보스 (빵 나눠주는 우메)
+  '016': { src: './assets/cards/016.png', focalX: 50, focalY: 42, zoom: 1.06 }, // 토끼굴의 기억 (불안한 굴토끼 클로징)
+  '017': { src: './assets/cards/017.png', focalX: 48, focalY: 36, zoom: 1.08 }, // 설산의 독배 (잔 높이 든 설산의 기사)
+  '018': { src: './assets/cards/018.png', focalX: 54, focalY: 52, zoom: 1.28 }, // 나팔소리 (뒤돌아보는 설산의 기사)
+  '019': { src: './assets/cards/019.png', focalX: 50, focalY: 66, zoom: 1.22 }, // 얼어붙은 바다여 (금 간 얼음바다 와이드)
+  '020': { src: './assets/cards/020.png', focalX: 56, focalY: 46, zoom: 1.04 }, // 무지몽매 (플랫 매트 클로징)
+  '021': { src: './assets/cards/021.png', focalX: 52, focalY: 40, zoom: 1.04 }, // 감각 개화 (밤하늘 뒤돌아봄)
+  '022': { src: './assets/cards/022.png', focalX: 56, focalY: 52, zoom: 1.18 }, // 토끼풀 (들풀과 꽃 길가 샤미)
+  '023': { src: './assets/cards/023.png', focalX: 50, focalY: 48, zoom: 1.38 }, // 스텝 밟기 (역동적 회전 바람 스텝)
+  '024': { src: './assets/cards/024.png', focalX: 50, focalY: 38, zoom: 1.12 }, // 끼토산 (꼭두각시 태엽토끼)
+  '025': { src: './assets/cards/025.png', focalX: 50, focalY: 46, zoom: 1.06 }, // 토끼남작의 이빨 (깨무는 좀비토끼 클로징)
+  '026': { src: './assets/cards/026.png', focalX: 48, focalY: 42, zoom: 1.06 }, // 실명 (연막탄 던지는 독니토끼)
+  '027': { src: './assets/cards/027.png', focalX: 70, focalY: 46, zoom: 1.50 }, // 전화위복 (풀숲 정비 산토)
+  '028': { src: './assets/cards/028.png', focalX: 30, focalY: 56, zoom: 1.15 }, // 토끼시종의 부름 (빈 들판 뒷모습)
+  '029': { src: './assets/cards/029.png', focalX: 54, focalY: 58, zoom: 1.08 }, // 눈사태 (쏟아지는 눈더미와 설산의 기사)
+  '030': { src: './assets/cards/030.png', focalX: 50, focalY: 60, zoom: 1.12 }, // 안개얼음성채 (얼음궁전 와이드)
+  '031': { src: './assets/cards/031.png', focalX: 52, focalY: 42, zoom: 1.06 }, // 굴절 (마도서와 기하학 마법)
+  '032': { src: './assets/cards/032.png', focalX: 50, focalY: 52, zoom: 1.15 }, // 참을성 없는 설리반 (질린 겨울기사와 그림자들)
+  '033': { src: './assets/cards/033.png', focalX: 48, focalY: 42, zoom: 1.32 }, // 산토끼습격 (풀숲 돌진 산토)
+  '034': { src: './assets/cards/034.png', focalX: 52, focalY: 44, zoom: 1.14 }, // 체온교환 (입김 부는 우메)
+  '035': { src: './assets/cards/035.png', focalX: 38, focalY: 40, zoom: 1.08 }, // 토끼제독의 모자 (해상 갑판 바바)
+  '036': { src: './assets/cards/036.png', focalX: 50, focalY: 44, zoom: 1.04 }, // 환영모자 (마녀모자 클로징)
+  '037': { src: './assets/cards/037.png', focalX: 50, focalY: 32, zoom: 1.18 }, // 살랑거리는 토끼귀 (귀 강조 클로징)
+  '038': { src: './assets/cards/038.png', focalX: 50, focalY: 50, zoom: 1.12 }, // 버니합 (공중제비 독니토끼)
+  '039': { src: './assets/cards/039.png', focalX: 50, focalY: 32, zoom: 1.38 }, // 토끼마녀의 금고 (보물함 여는 시향)
+  '040': { src: './assets/cards/040.png', focalX: 48, focalY: 78, zoom: 1.75 }, // 희망의 기사 (여명 구름과 검 짚은 기사)
+  '041': { src: './assets/cards/041.png', focalX: 38, focalY: 45, zoom: 1.65 }, // 토끼기사의 고집불통 (측면 행진)
+  '042': { src: './assets/cards/042.png', focalX: 50, focalY: 46, zoom: 1.38 }, // 생명보험 (안경 치켜올리는 주리 클로징)
+  '043': { src: './assets/cards/043.png', focalX: 50, focalY: 22, zoom: 1.04 }, // Z O M (폐허의 좀비 나나 — 얼굴 중심 크롭)
+  '044': { src: './assets/cards/044.png', focalX: 50, focalY: 50, zoom: 1.08 }, // 신성의식 (플랫 매트 성당 기도 나엘)
+  '045': { src: './assets/cards/045.png', focalX: 68, focalY: 58, zoom: 1.52 }, // 피해망상 (구석에서 떠는 굴토끼)
+  '046': { src: './assets/cards/046.png', focalX: 48, focalY: 44, zoom: 1.08 }, // 토끼시종의 만능 꾸러미 (꾸러미 뒤적임)
+  '047': { src: './assets/cards/047.png', focalX: 48, focalY: 46, zoom: 1.25 }, // 폭풍검 (어두운 빗속의 토끼기사)
+  '048': { src: './assets/cards/048.png', focalX: 50, focalY: 46, zoom: 1.12 }, // 튜닝치아 (입 벌린 나나+파티클 클로징)
+  '901': { src: './assets/cards/901.png', focalX: 50, focalY: 40, zoom: 1.08 }  // 오류코드 (디지털 경고창과 태엽토끼)
+};
+
+/**
+ * 카드 프레임 이미지 오버레이 매니페스트 (3단계 슬롯 추상화)
+ * - 추후 assets/frames/{type}.webp|png 등록 시 CSS 모따기 테두리 대신 이미지 프레임 레이어로 자동 전환됩니다.
+ * - 권장 제작 해상도: 208×324 (540×960 기준 표준 카드 104×162 @2x, 중앙 아트워크 영역 투명)
+ * - 지원 타입 키: 'attack' | 'magic' | 'skill' | 'token'
+ * 예시:
+ *   attack: './assets/frames/attack.webp',
+ *   magic: './assets/frames/magic.webp',
+ *   token: './assets/frames/token.webp'
+ */
+export const CARD_FRAME_ASSETS = {};
+
+/**
+ * 캐릭터별 표시 영역 및 1인칭 POV 토끼귀 프레이밍 커스텀 오버라이드
+ * - povFrame.offsetY가 클수록 일러스트가 아래로 내려가 상단 적 HP바/인텐트와 토끼귀 겹침을 방지
  */
 export const CharacterVisualOverrides = {
-  '토끼기사': { stageScale: [2.95, 2.95], stageOffset: [0, 0.04] },
-  '토끼기사 스탠딩': { domPosition: 'center bottom', domSize: 'contain' },
-  '설산의 기사': { stageScale: [3.1, 3.1], stageOffset: [0, 0.06] },
-  '토끼마녀 시향': { stageScale: [3.05, 3.05], stageOffset: [0, 0.06] },
-  '무당왕 쟌느': { stageScale: [3.1, 3.1], stageOffset: [0, 0.06] },
-  '대천사토끼 나엘': { stageScale: [3.15, 3.15], stageOffset: [0, 0.08] },
-  '토끼굴의 마피아': { stageScale: [3.15, 3.15], stageOffset: [0, 0.08] },
-  '부귀영화': { stageScale: [3.15, 3.15], stageOffset: [0, 0.08] },
-  '데우스 엑스 마키나': { stageScale: [3.2, 3.2], stageOffset: [0, 0.1] }
+  '토끼기사': { stageScale: [2.95, 2.95], stageOffset: [0, 0.04], povFrame: { scale: 1.21, offsetY: 20.5, anchorY: 0 } },
+  '토끼기사 스탠딩': { domPosition: 'center bottom', domSize: 'contain', povFrame: { scale: 1.21, offsetY: 20.5, anchorY: 0 } },
+  '석궁병 제나': { povFrame: { scale: 1.21, offsetY: 21, anchorY: 0 } },
+  '비시즌 석궁병 제나': { povFrame: { scale: 1.21, offsetY: 21, anchorY: 0 } },
+  '시즌 제나': { povFrame: { scale: 1.21, offsetY: 21, anchorY: 0 } },
+  '굴토끼': { povFrame: { scale: 1.20, offsetY: 20.5, anchorY: 0 } },
+  '태엽토끼': { povFrame: { scale: 1.21, offsetY: 21.5, anchorY: 0 } },
+  '독니토끼': { povFrame: { scale: 1.21, offsetY: 20.5, anchorY: 0 } },
+  '물토끼 바바': { povFrame: { scale: 1.21, offsetY: 21.5, anchorY: 0 } },
+  '어뢰 바바': { povFrame: { scale: 1.22, offsetY: 21.5, anchorY: 0 } },
+  '눈토끼 우메': { povFrame: { scale: 1.21, offsetY: 20.5, anchorY: 0 } },
+  '토끼수녀 나엘': { povFrame: { scale: 1.22, offsetY: 21.5, anchorY: 0 } },
+  '좀비토끼 나나': { povFrame: { scale: 1.21, offsetY: 20.5, anchorY: 0 } },
+  '두더지파 보스 주리': { povFrame: { scale: 1.22, offsetY: 20.5, anchorY: 0 } },
+  '탈영병 산토': { povFrame: { scale: 1.22, offsetY: 21.5, anchorY: 0 } },
+  '토끼닌자 엘': { povFrame: { scale: 1.21, offsetY: 20.5, anchorY: 0 } },
+  '토끼거북 샤미': { povFrame: { scale: 1.20, offsetY: 19.5, anchorY: 0 } },
+  '토끼무희': { povFrame: { scale: 1.22, offsetY: 20.5, anchorY: 0 } },
+  '설산의 기사': { stageScale: [3.1, 3.1], stageOffset: [0, 0.06], povFrame: { scale: 1.23, offsetY: 21.5, anchorY: 0 } },
+  '토끼마녀 시향': { stageScale: [3.05, 3.05], stageOffset: [0, 0.06], povFrame: { scale: 1.22, offsetY: 21.5, anchorY: 0 } },
+  '무당왕 쟌느': { stageScale: [3.1, 3.1], stageOffset: [0, 0.06], povFrame: { scale: 1.22, offsetY: 21.5, anchorY: 0 } },
+  '대천사토끼 나엘': { stageScale: [3.15, 3.15], stageOffset: [0, 0.08], povFrame: { scale: 1.24, offsetY: 22, anchorY: 0 } },
+  '토끼굴의 마피아': { stageScale: [3.15, 3.15], stageOffset: [0, 0.08], povFrame: { scale: 1.23, offsetY: 21.5, anchorY: 0 } },
+  '부귀영화': { stageScale: [3.15, 3.15], stageOffset: [0, 0.08], povFrame: { scale: 1.23, offsetY: 21.5, anchorY: 0 } },
+  '데우스 엑스 마키나': { stageScale: [3.2, 3.2], stageOffset: [0, 0.1], povFrame: { scale: 1.24, offsetY: 22, anchorY: 0 } }
 };
 
 export function getAssetUrl(key) {
   return SpriteMap[key] || null;
+}
+
+export function getEnemyBaseSlug(enemyId, enemyName) {
+  if (enemyId && ENEMY_BASE_SLUGS[enemyId]) return ENEMY_BASE_SLUGS[enemyId];
+  if (enemyName && ENEMY_BASE_SLUGS[enemyName]) return ENEMY_BASE_SLUGS[enemyName];
+  return null;
+}
+
+export function getPovFrame(name, enemyId = null) {
+  const byId = enemyId ? CharacterVisualOverrides[enemyId]?.povFrame : null;
+  const byName = name ? CharacterVisualOverrides[name]?.povFrame : null;
+  return {
+    ...DEFAULT_POV_FRAME,
+    ...(byName || {}),
+    ...(byId || {})
+  };
 }
 
 export function getCharacterVisual(name, side = 'player') {
@@ -70,6 +262,10 @@ export function getCharacterVisual(name, side = 'player') {
   return {
     ...DEFAULT_VISUAL_PRESET,
     ...override,
+    povFrame: {
+      ...DEFAULT_POV_FRAME,
+      ...(override.povFrame || {})
+    },
     name,
     side,
     src: getAssetUrl(name)
@@ -78,4 +274,9 @@ export function getCharacterVisual(name, side = 'player') {
 
 export function getAllAssetUrls() {
   return [...new Set(Object.values(SpriteMap).filter(Boolean))];
+}
+
+// 부팅 시 최소한의 코어 UI 에셋만 선로딩(90MB 일괄 선로딩 방지)
+export function getCoreAssetUrls() {
+  return [...new Set([SpriteMap['메인 로고'], SpriteMap['토끼기사 스탠딩']].filter(Boolean))];
 }

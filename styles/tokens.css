@@ -1,64 +1,99 @@
 /* ============================================================================
-   [tokens.css] 전역 색상 · 메탈릭/글래스 머티리얼 · 모바일 친화 대형 터치 토큰
+   [tokens.css] 3단계 — 다크 판타지 모따기(Chamfer) · 메탈릭 청동/금/청록 토큰
+   - 540×960 고정 가상 해상도 기준 표준 카드 규격 및 모따기 팔각형 클립 경로 정의
+   - 전투 화면뿐 아니라 보상/더미/모달/로비 전역에 동일한 다크 판타지 톤 공유
    ============================================================================ */
 :root {
-  /* 딥 나이트 & 메탈릭 슬레이트 팔레트 */
-  --bg-outer: #05060b;
-  --bg-app: #0b0d17;
-  --bg-panel: #131726;
-  --bg-panel-glass: rgba(14, 18, 30, 0.8);
-  --bg-panel-strong: rgba(16, 20, 34, 0.94);
-  --bg-card: #1d2236;
-  --bg-card-hover: #262d47;
+  /* 딥 옵시디언 & 다크 판타지 슬레이트 팔레트 */
+  --bg-outer: #050508;
+  --bg-app: #0a0b10;
+  --bg-panel: #13151e;
+  --bg-panel-glass: rgba(13, 15, 22, 0.86);
+  --bg-panel-strong: rgba(16, 18, 26, 0.96);
+  --bg-card: #161822;
+  --bg-card-hover: #1f2230;
 
-  --border: rgba(112, 128, 178, 0.36);
-  --border-strong: rgba(154, 174, 232, 0.6);
-  --border-gold: rgba(232, 187, 108, 0.72);
+  /* 메탈릭 청동 / 금 / 청록 / 크림슨 보더 */
+  --df-gold: #e6c27a;
+  --df-gold-bright: #fae0a2;
+  --df-gold-dim: rgba(212, 168, 92, 0.56);
+  --df-bronze: #8e6c3f;
+  --df-bronze-dark: #4f3b22;
 
-  --text-main: #edf1ff;
-  --text-sub: #a3aed6;
-  --text-dim: #6e79a0;
-  --accent: #7aa2f7;
+  --df-teal: #4ecdc4;
+  --df-teal-bright: #8cf2e8;
+  --df-teal-deep: #123c42;
+  --df-teal-edge: rgba(102, 222, 212, 0.72);
+
+  --df-crimson: #d94854;
+  --df-crimson-bright: #ff707c;
+  --df-crimson-deep: #4c141d;
+  --df-ember: #f08c4b;
+
+  --border: rgba(186, 154, 102, 0.34);
+  --border-strong: rgba(226, 186, 114, 0.62);
+  --border-gold: rgba(236, 196, 120, 0.82);
+
+  --text-main: #f2eee6;
+  --text-sub: #b9b2a4;
+  --text-dim: #7b756a;
+  --accent: #e6c27a;
 
   /* 5색 전투 피드백 (고유 규칙 의미 유지) */
-  --fx-red: #ff6b86;    /* 피해 / 공격 / 보스 */
+  --fx-red: #ff6b78;    /* 피해 / 공격 / 보스 */
   --fx-green: #7ee787;  /* 회복 / 활력 / 캠프 */
   --fx-purple: #c59bff; /* 디버프 / 엘리트 */
   --fx-blue: #6fd4ff;   /* 버프 / 방어도 / 마법 / 특성 */
   --fx-yellow: #f2c16b; /* 유물 / 의념 / 별빛 / 강조 */
 
-  /* 카드 프레임 전용 그라데이션 */
-  --card-atk-top: #521f31;
-  --card-atk-mid: #2a1625;
-  --card-atk-bot: #170e18;
-  --card-atk-edge: #e96a82;
+  /* 모따기(45° Chamfer / Octagon) 공통 클립 경로 토큰 */
+  --chamfer-xs: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+  --chamfer-sm: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  --chamfer-md: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  --chamfer-lg: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  --chamfer-cost: polygon(50% 0%, 100% 22%, 100% 78%, 50% 100%, 0% 78%, 0% 22%);
 
-  --card-mag-top: #1a3b5a;
-  --card-mag-mid: #15253e;
-  --card-mag-bot: #0f1628;
-  --card-mag-edge: #68cbff;
+  /* 고대비 외곽선 숫자 그림자 (레퍼런스 스타일) */
+  --df-num-shadow:
+    -1.5px -1.5px 0 #09080c,
+     1.5px -1.5px 0 #09080c,
+    -1.5px  1.5px 0 #09080c,
+     1.5px  1.5px 0 #09080c,
+     0 3px 8px rgba(0, 0, 0, 0.9);
 
-  --card-tok-top: #3c1e52;
-  --card-tok-mid: #221536;
-  --card-tok-bot: #140e22;
-  --card-tok-edge: #c294ff;
+  /* 카드 프레임 전용 다크 판타지 그라데이션 */
+  --card-atk-top: #421922;
+  --card-atk-mid: #231218;
+  --card-atk-bot: #110b0e;
+  --card-atk-edge: #d96459;
 
-  /* 레이아웃 & 반응형 크기 (모바일 터치 가독성 대폭 상향) */
-  --app-max-w: 1680px;
-  --screen-pad: clamp(10px, 1.5vw, 20px);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --card-mag-top: #153642;
+  --card-mag-mid: #11212c;
+  --card-mag-bot: #0b1118;
+  --card-mag-edge: #56c2c9;
 
-  /* 손패 카드 크기: PC·모바일 가로 모두 한눈에 읽히고 터치하기 쉽게 확대 */
-  --card-w: clamp(134px, 14.5vw, 178px);
-  --card-h: clamp(178px, 28dvh, 232px);
+  --card-tok-top: #381c48;
+  --card-tok-mid: #1f132d;
+  --card-tok-bot: #110b19;
+  --card-tok-edge: #b989f5;
+
+  /* 표준 가상 해상도(540×960) 레이아웃 & 카드 규격 */
+  --app-max-w: 540px;
+  --screen-pad: 10px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* 확정 카드 표준 크기 (540×960 기준: W=104px, H=162px, 아트워크 슬롯 58%) */
+  --card-w: 104px;
+  --card-h: 162px;
 
   /* z-index 계층 (카드를 들 때 어떤 요소에도 가려지거나 잘리지 않도록 상위 보장) */
   --z-stage: 1;
   --z-arena: 10;
   --z-hud: 25;
   --z-hand-dock: 35;
+  --z-preview: 45;
   --z-target-svg: 55;
   --z-fct: 60;
   --z-banner: 65;

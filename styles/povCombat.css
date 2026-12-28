@@ -1,0 +1,1070 @@
+/* ============================================================================
+   [povCombat.css] 3단계 — 다크 판타지 모따기 HUD & 일러스트 중심 2단 카드 UI
+   - 540×960 고정 가상 해상도 기준 px/% 확정 (vw/dvh/@media 완전 금지)
+   - 레퍼런스(Hunter Bound) 구도: 상단 슬림 적 HUD + 중앙 1인칭 적 클로즈업 +
+     중하단 전경 플레이어 HUD 1행 + 최하단 100%(540px) 손패 도크
+   ============================================================================ */
+
+body.pov-combat-active .portrait-hint-bar {
+  display: none !important;
+}
+
+/* 전투 화면 프레임: 540×960 #app 내부 100% 채움, 배경은 Layer 0 투과 */
+#screen-combat {
+  display: none;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+}
+#screen-combat.active {
+  display: flex;
+}
+
+.pov-stage-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  --card-w: 104px;
+  --card-h: 162px;
+}
+
+/* --------------------------------------------------------------------------
+   [Layer 0 / 0.5] Three.js 배경 전용화 (2A: 아웃포커싱 블러 + 다크 비네팅)
+   -------------------------------------------------------------------------- */
+.global-backdrop-layer .combat-stage-bg.is-bg-only canvas,
+.pov-stage-frame .combat-stage-bg.is-bg-only canvas {
+  filter: blur(2.6px) brightness(0.76) saturate(1.06);
+  transform: scale(1.06);
+}
+.pov-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 32%, rgba(8, 6, 10, 0.44) 74%, rgba(4, 4, 8, 0.78) 100%),
+    linear-gradient(180deg, rgba(6, 5, 10, 0.72) 0%, transparent 18%, transparent 56%, rgba(6, 5, 10, 0.92) 100%);
+}
+
+/* --------------------------------------------------------------------------
+   [Layer 1] 1인칭 적 정면 클로즈업 포트레이트 (povFrame 토끼귀 여백 보정 포함)
+   -------------------------------------------------------------------------- */
+.pov-enemy-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+@keyframes pov-enemy-breathe {
+  0%, 100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+  50% { transform: translateY(calc(var(--pov-offset-y, 20.5%) - 0.55%)) scale(calc(var(--pov-scale, 1.21) * 1.012)); }
+}
+@keyframes pov-enemy-hit-basic {
+  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.96)); filter: brightness(1.45); }
+  25% { transform: translate(-10px, var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 1.03), calc(var(--pov-scale, 1.21) * 0.95)); }
+  55% { transform: translate(8px, var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
+}
+@keyframes pov-enemy-attack-basic {
+  0% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(calc(var(--pov-scale, 1.21) * 0.96)); }
+  38% { transform: translateY(calc(var(--pov-offset-y, 20.5%) + 2%)) scale(calc(var(--pov-scale, 1.21) * 1.13)); }
+  100% { transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
+}
+
+.pov-enemy-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  transform-origin: center var(--pov-anchor-y, 0%);
+  transform: translateY(var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21));
+  animation: pov-enemy-breathe 4.2s ease-in-out infinite;
+  transition: opacity 0.35s ease, filter 0.2s ease;
+  will-change: transform, filter, opacity;
+}
+.pov-enemy-wrap.is-dead {
+  opacity: 0.22;
+  filter: grayscale(0.75) brightness(0.65);
+  animation: none;
+}
+.pov-enemy-wrap.has-armor .pov-enemy-img {
+  filter: drop-shadow(0 0 18px rgba(111, 212, 255, 0.42)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.78));
+}
+.pov-enemy-wrap.is-targeted .pov-enemy-img {
+  filter: drop-shadow(0 0 26px rgba(255, 107, 134, 0.85)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.78));
+}
+.pov-enemy-wrap.state-hit {
+  animation: pov-enemy-hit-basic 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-wrap.state-attack {
+  animation: pov-enemy-attack-basic 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pov-enemy-img {
+  height: 74%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: top center;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.82));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* [Layer 1.5] 2D 오버레이 & 플레이어 피격 붉은 비네팅 */
+.pov-vfx-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+@keyframes pov-player-hit-vignette {
+  0% { box-shadow: inset 0 0 75px rgba(255, 58, 92, 0.82); }
+  100% { box-shadow: inset 0 0 0 rgba(255, 58, 92, 0); }
+}
+.pov-stage-frame.player-hit-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  animation: pov-player-hit-vignette 0.32s ease-out forwards;
+}
+
+/* --------------------------------------------------------------------------
+   [3단계: 좌상단 직전 사용 카드 썸네일 & 2단 포커스 확대 카드 프리뷰]
+   -------------------------------------------------------------------------- */
+@keyframes last-played-pop {
+  0% { opacity: 0; transform: translate(-18px, 10px) scale(0.86); }
+  16% { opacity: 1; transform: translate(0, 0) scale(1); }
+  84% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-8px, -10px) scale(0.95); }
+}
+.pov-last-played-card {
+  position: absolute;
+  top: 210px;
+  left: 10px;
+  z-index: var(--z-preview);
+  pointer-events: none;
+  display: none;
+}
+.pov-last-played-card.show {
+  display: block;
+  animation: last-played-pop 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.pov-last-played-card .game-card.is-last-played-thumb {
+  width: 96px;
+  height: 146px;
+  margin-left: 0 !important;
+  transform: none !important;
+  box-shadow:
+    0 0 0 1.5px var(--df-gold),
+    0 12px 26px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(230, 194, 122, 0.35);
+}
+
+.pov-card-inspect-preview {
+  position: absolute;
+  left: 50%;
+  bottom: 298px;
+  transform: translateX(-50%) translateY(6px);
+  z-index: var(--z-preview);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.pov-card-inspect-preview.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.pov-card-inspect-preview .game-card.is-inspect-preview-card {
+  width: 224px;
+  height: auto;
+  min-height: 252px;
+  max-height: 360px;
+  margin-left: 0 !important;
+  transform: none !important;
+  padding: 9px;
+  gap: 6px;
+  box-shadow:
+    0 0 0 2px var(--df-gold-bright),
+    0 20px 48px rgba(0, 0, 0, 0.92),
+    0 0 28px rgba(230, 194, 122, 0.28);
+}
+.pov-card-inspect-preview .card-cost-gem {
+  width: 30px;
+  height: 34px;
+  font-size: 16px;
+  top: -7px;
+  left: -5px;
+}
+.pov-card-inspect-preview .card-header-ribbon {
+  min-height: 26px;
+  padding: 3px 6px 3px 26px;
+}
+.pov-card-inspect-preview .card-title-text {
+  font-size: 13px;
+}
+.pov-card-inspect-preview .card-art-window {
+  height: 88px;
+  min-height: 88px;
+  flex: none;
+}
+.pov-card-inspect-preview .card-desc-box {
+  flex: 1 0 auto;
+  min-height: 76px;
+  max-height: none;
+  font-size: 12px;
+  line-height: 1.44;
+  padding: 7px 8px;
+  display: block;
+  text-align: left;
+  overflow-y: visible;
+  -webkit-line-clamp: unset;
+}
+
+/* --------------------------------------------------------------------------
+   [Layer 2] 540×960 다크 판타지 모따기 전투 UI 셸
+   -------------------------------------------------------------------------- */
+.pov-stage-frame .combat-ui-shell {
+  padding: 6px 8px 6px;
+  gap: 4px;
+}
+
+/* [1단] 상단 다크 판타지 컴팩트 시스템 바 */
+.pov-stage-frame .combat-topbar {
+  padding: 4px 7px;
+  gap: 5px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+  background: linear-gradient(180deg, rgba(24, 22, 28, 0.92) 0%, rgba(12, 12, 17, 0.95) 100%);
+  border: 1px solid rgba(212, 168, 92, 0.42);
+  box-shadow: inset 0 1px 0 rgba(250, 224, 162, 0.14), 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+.pov-stage-frame .turn-phase-pill {
+  padding: 3px 9px;
+  font-size: 10.5px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: rgba(230, 194, 122, 0.12);
+  border: 1px solid rgba(230, 194, 122, 0.46);
+  color: var(--df-gold-bright);
+  letter-spacing: 0.02em;
+}
+.pov-stage-frame .turn-phase-pill.enemy-turn {
+  background: rgba(217, 72, 84, 0.2);
+  border-color: rgba(255, 112, 124, 0.55);
+  color: #ffb8be;
+}
+.pov-stage-frame .floor-pill {
+  padding: 3px 8px;
+  font-size: 10.5px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: rgba(18, 22, 30, 0.92);
+  border: 1px solid rgba(186, 154, 102, 0.44);
+  color: var(--df-gold);
+}
+.pov-stage-frame .topbar-right {
+  gap: 4px;
+}
+.pov-stage-frame .topbar-right .pill-btn {
+  padding: 4px 8px;
+  min-height: 26px;
+  font-size: 10.5px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: linear-gradient(180deg, #27252c 0%, #15141a 100%);
+  border: 1px solid rgba(212, 168, 92, 0.52);
+  color: #f0e4cc;
+}
+.pov-stage-frame .topbar-right .pill-btn:hover {
+  border-color: var(--df-gold-bright);
+  color: #fff;
+}
+
+.pov-passives-strip {
+  min-height: 0;
+  padding: 0 2px;
+  gap: 4px;
+  flex-shrink: 0;
+  z-index: var(--z-hud);
+}
+.pov-passives-strip:empty {
+  display: none;
+}
+.pov-passives-strip .passive-chip {
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  padding: 2px 7px;
+  font-size: 10px;
+  background: rgba(16, 16, 22, 0.88);
+  border: 1px solid rgba(212, 168, 92, 0.44);
+  color: #eadbc0;
+}
+
+/* [2단] 상단 중앙 슬림 적 인텐트 + 지연 잔상 HP바 + 우상단 모따기 [적 상태] 버튼 */
+.pov-enemy-hud {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 2px;
+  flex-shrink: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+}
+.pov-enemy-hud-center {
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+.pov-enemy-hud .enemy-intent-pill {
+  padding: 2px 12px 2px 8px;
+  gap: 5px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: linear-gradient(180deg, rgba(28, 18, 22, 0.86) 0%, rgba(14, 11, 16, 0.92) 100%);
+  border: 1px solid rgba(230, 194, 122, 0.48);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.68);
+}
+.pov-enemy-hud .enemy-intent-pill.intent-attack {
+  border-color: rgba(255, 112, 124, 0.72);
+  background: linear-gradient(180deg, rgba(64, 20, 26, 0.9) 0%, rgba(22, 10, 14, 0.94) 100%);
+}
+.pov-enemy-hud .enemy-intent-pill.intent-defend {
+  border-color: rgba(102, 222, 212, 0.72);
+  background: linear-gradient(180deg, rgba(16, 48, 56, 0.9) 0%, rgba(10, 22, 28, 0.94) 100%);
+}
+.pov-enemy-hud .intent-tag {
+  display: none;
+}
+.pov-enemy-hud .intent-icon {
+  font-size: 15px;
+  color: var(--df-gold-bright);
+  display: inline-flex;
+  align-items: center;
+}
+.pov-enemy-hud .intent-value {
+  font-size: 19px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: var(--df-num-shadow);
+  letter-spacing: -0.02em;
+}
+.pov-enemy-hud .intent-name {
+  font-size: 10.5px;
+  max-width: 118px;
+  color: #e2d8c5;
+}
+
+.pov-enemy-hud .actor-battle-plate.enemy-plate {
+  width: 100%;
+  padding: 3px 8px 4px;
+  gap: 2px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  border: 1px solid rgba(217, 72, 84, 0.58);
+  border-bottom: 2px solid rgba(230, 194, 122, 0.65);
+  background: linear-gradient(180deg, rgba(18, 14, 20, 0.86) 0%, rgba(10, 9, 14, 0.92) 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+}
+.pov-enemy-hud .actor-name-label {
+  font-size: 11.5px;
+  color: #f6dfbf !important;
+  text-shadow: 0 1px 4px #000;
+}
+.pov-enemy-hud .hp-bar-outer {
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(12, 10, 14, 0.95);
+  border: 1px solid rgba(230, 194, 122, 0.52);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+.pov-enemy-hud .hp-bar-ghost {
+  background: linear-gradient(90deg, #f6e1b2, #f59c5b);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pov-enemy-hud .hp-bar-fill {
+  background: linear-gradient(90deg, #a8202c 0%, #dc4343 58%, #f27452 100%);
+}
+.pov-enemy-hud .hp-bar-text {
+  font-size: 10.5px;
+  font-weight: 900;
+  text-shadow: var(--df-num-shadow);
+}
+.pov-enemy-hud .status-framed-box {
+  min-height: 16px;
+  justify-content: center;
+  gap: 3px;
+}
+
+/* 레퍼런스 우상단 [적 상태] 45도 모따기 청동-금 버튼 */
+.pov-enemy-status-btn {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  pointer-events: auto;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+  background:
+    linear-gradient(135deg, rgba(230, 194, 122, 0.75) 6px, transparent 6.5px) top left / 12px 12px no-repeat,
+    linear-gradient(225deg, rgba(230, 194, 122, 0.75) 6px, transparent 6.5px) top right / 12px 12px no-repeat,
+    linear-gradient(45deg, rgba(230, 194, 122, 0.75) 6px, transparent 6.5px) bottom left / 12px 12px no-repeat,
+    linear-gradient(315deg, rgba(230, 194, 122, 0.75) 6px, transparent 6.5px) bottom right / 12px 12px no-repeat,
+    linear-gradient(180deg, #252730 0%, #111319 100%);
+  border: 1.5px solid var(--border-gold);
+  color: #f6e7c6;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+}
+.pov-enemy-status-btn:hover {
+  border-color: var(--df-gold-bright);
+  color: #fff;
+  filter: drop-shadow(0 0 12px rgba(230, 194, 122, 0.38));
+}
+
+/* [3단] 중앙 1인칭 대면 공간 */
+.combat-arena.pov-combat-arena {
+  display: block;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.pov-enemy-hit-zone {
+  position: absolute;
+  inset: 4% 12% 10% 12%;
+  width: auto;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  pointer-events: auto;
+}
+.pov-player-anchor {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 160px;
+  height: 54px;
+  min-height: 0;
+  max-height: none;
+  pointer-events: none;
+}
+#screen-combat.pov-active .arena-sprite,
+#screen-combat.pov-active .arena-actor-slot::before {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pov-stage-frame .combat-action-banner {
+  top: 46px;
+  max-width: 492px;
+  padding: 6px 16px;
+  font-size: 12px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+  background: linear-gradient(180deg, rgba(24, 21, 28, 0.94) 0%, rgba(12, 11, 16, 0.96) 100%);
+  border: 1.5px solid var(--border-gold);
+}
+.pov-stage-frame .combat-vn-overlay {
+  width: 496px;
+  bottom: 10px;
+  padding: 13px 15px;
+  min-height: 96px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+  border: 1.5px solid var(--border-gold);
+  background: linear-gradient(180deg, rgba(20, 18, 26, 0.95) 0%, rgba(10, 10, 15, 0.97) 100%);
+}
+.pov-stage-frame .combat-action-float button {
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+}
+
+/* --------------------------------------------------------------------------
+   [4단] 중하단 전경 플레이어 HUD 1개 행 (카드 바로 위 2단 적층 구조)
+   좌: 활력 원형 게이지 + 뽑을 더미 · 중: AP 젬 + 플레이어 HP바/상태 · 우: 턴 종료(청록 모따기) + 버린 더미
+   -------------------------------------------------------------------------- */
+.pov-player-hud-row {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr) 96px;
+  align-items: end;
+  gap: 8px;
+  padding: 0 2px 5px;
+  flex-shrink: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+}
+.pov-player-hud-row > * {
+  pointer-events: auto;
+}
+.pov-hud-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pov-hud-col.left {
+  align-items: center;
+}
+.pov-hud-col.center {
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.pov-hud-col.right {
+  align-items: center;
+}
+
+/* 좌측: 다크 판타지 청동/금 이중 링 활력 원형 게이지 */
+.pov-player-hud-row .energy-orb {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 30%, #3a3026 0%, #19161b 58%, #0c0b10 100%);
+  border: 2.5px solid var(--df-gold);
+  box-shadow:
+    inset 0 0 12px rgba(230, 194, 122, 0.3),
+    0 0 0 2px rgba(15, 13, 18, 0.95),
+    0 6px 18px rgba(0, 0, 0, 0.82);
+}
+.pov-player-hud-row .energy-orb::before {
+  inset: -5px;
+  border: 1.5px solid rgba(230, 194, 122, 0.45);
+}
+.pov-player-hud-row .energy-orb.low {
+  border-color: var(--df-ember);
+}
+.pov-player-hud-row .energy-orb.empty {
+  border-color: #6b645c;
+  opacity: 0.85;
+}
+.pov-player-hud-row .energy-orb-num {
+  font-size: 24px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: var(--df-num-shadow);
+}
+.pov-player-hud-row .energy-orb-max {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--df-gold);
+  text-shadow: var(--df-num-shadow);
+}
+.pov-player-hud-row .energy-orb-label {
+  font-size: 8.5px;
+  color: #d6c39c;
+  letter-spacing: 0.06em;
+  margin-top: 0;
+}
+
+/* 좌/우 하단 컴팩트 뽑을 더미 · 버린 더미 모따기 버튼 */
+.pov-player-hud-row .pile-widget-btn {
+  width: 92px;
+  height: 34px;
+  padding: 2px 5px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: linear-gradient(180deg, rgba(28, 25, 32, 0.94) 0%, rgba(13, 12, 18, 0.96) 100%);
+  border: 1px solid rgba(212, 168, 92, 0.56);
+  color: #efe2c8;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+.pov-player-hud-row .pile-widget-btn.grave-pile {
+  width: 94px;
+  border-color: rgba(168, 134, 214, 0.55);
+}
+.pov-player-hud-row .pile-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.pov-player-hud-row .pile-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #e6d8bd;
+}
+.pov-player-hud-row .pile-count-badge {
+  position: static;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 900;
+  border-radius: 2px;
+  background: rgba(230, 194, 122, 0.2);
+  border: 1px solid var(--df-gold);
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+.pov-player-hud-row .pile-count-badge.grave {
+  background: rgba(154, 114, 224, 0.24);
+  border-color: #c59bff;
+}
+
+/* 중앙: AP 젬 + 손패 크기 토글 행 + 플레이어 HP바 플레이트 */
+.pov-player-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+.pov-player-hud-row .ap-gems {
+  gap: 5px;
+  justify-content: flex-start;
+}
+.pov-player-hud-row .ap-gem {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(230, 194, 122, 0.45);
+}
+.pov-player-hud-row .ap-gem.on {
+  background: radial-gradient(circle at 35% 35%, #fff2c2, #f29d4b);
+  border-color: #ffe39e;
+  box-shadow: 0 0 8px rgba(242, 157, 75, 0.72);
+}
+
+.pov-player-hud-row .hand-size-toggle-btn {
+  width: auto;
+  min-width: 72px;
+  min-height: 22px;
+  padding: 2px 8px;
+  font-size: 9.5px;
+  font-weight: 800;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: rgba(20, 20, 26, 0.9);
+  border: 1px solid rgba(212, 168, 92, 0.48);
+  color: #e6d6b5;
+}
+.pov-player-hud-row .hand-size-toggle-btn:hover {
+  border-color: var(--df-gold-bright);
+  color: #fff;
+}
+
+.pov-player-hud-row .actor-battle-plate.player-plate {
+  padding: 5px 9px 6px;
+  gap: 3px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  border: 1px solid rgba(212, 168, 92, 0.56);
+  border-left: 3px solid var(--df-gold);
+  background: linear-gradient(180deg, rgba(18, 17, 23, 0.9) 0%, rgba(10, 10, 15, 0.95) 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+}
+.pov-player-hud-row .actor-name-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--df-gold-bright) !important;
+}
+.pov-player-hud-row .hp-bar-outer {
+  height: 17px;
+  border-radius: 2px;
+  background: rgba(12, 10, 14, 0.96);
+  border: 1px solid rgba(230, 194, 122, 0.52);
+}
+.pov-player-hud-row .hp-bar-fill.player-fill {
+  background: linear-gradient(90deg, #b52a36 0%, #e14d52 60%, #f07b62 100%);
+}
+.pov-player-hud-row .hp-bar-text {
+  font-size: 11.5px;
+  font-weight: 900;
+  text-shadow: var(--df-num-shadow);
+}
+.pov-player-hud-row .status-framed-box {
+  min-height: 18px;
+  gap: 3px;
+}
+
+/* 우측: 레퍼런스 청록 메탈릭 8각 모따기 [턴 종료] 버튼 */
+.pov-player-hud-row .end-turn-action-btn {
+  width: 96px;
+  height: 50px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+  background:
+    linear-gradient(135deg, rgba(140, 242, 232, 0.85) 8px, transparent 8.5px) top left / 15px 15px no-repeat,
+    linear-gradient(225deg, rgba(140, 242, 232, 0.85) 8px, transparent 8.5px) top right / 15px 15px no-repeat,
+    linear-gradient(45deg, rgba(140, 242, 232, 0.85) 8px, transparent 8.5px) bottom left / 15px 15px no-repeat,
+    linear-gradient(315deg, rgba(140, 242, 232, 0.85) 8px, transparent 8.5px) bottom right / 15px 15px no-repeat,
+    linear-gradient(180deg, #277d82 0%, #144b52 54%, #0d3238 100%);
+  border: 1.5px solid var(--df-teal-bright);
+  color: #f4fffe;
+  gap: 1px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.82));
+  box-shadow: inset 0 1px 0 rgba(210, 255, 250, 0.38);
+}
+.pov-player-hud-row .end-turn-action-btn:hover:not(:disabled) {
+  background:
+    linear-gradient(135deg, #b8fff8 8px, transparent 8.5px) top left / 15px 15px no-repeat,
+    linear-gradient(225deg, #b8fff8 8px, transparent 8.5px) top right / 15px 15px no-repeat,
+    linear-gradient(45deg, #b8fff8 8px, transparent 8.5px) bottom left / 15px 15px no-repeat,
+    linear-gradient(315deg, #b8fff8 8px, transparent 8.5px) bottom right / 15px 15px no-repeat,
+    linear-gradient(180deg, #32999e 0%, #1a6068 54%, #114048 100%);
+  filter: drop-shadow(0 0 14px rgba(78, 205, 196, 0.55));
+}
+.pov-player-hud-row .end-turn-action-btn.recommend-end {
+  border-color: var(--df-gold-bright);
+  filter: drop-shadow(0 0 16px rgba(230, 194, 122, 0.65));
+}
+.pov-player-hud-row .end-turn-main {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.pov-player-hud-row .end-turn-sub {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #bdeeed;
+  letter-spacing: 0.06em;
+}
+
+/* --------------------------------------------------------------------------
+   [5단] 최하단 100%(540px) 손패 도크 & 일러스트 중심 2단 다크 판타지 카드
+   -------------------------------------------------------------------------- */
+.combat-bottom-dock.pov-hand-dock {
+  justify-content: center;
+  width: 100%;
+  height: calc(var(--card-h) + 12px);
+  padding: 0;
+  gap: 0;
+}
+.pov-hand-dock .hand-stage {
+  width: 100%;
+  padding: 0 4px 4px;
+}
+.pov-hand-dock .hand-carousel {
+  width: 100%;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+/* [공용 다크 판타지 카드 기반 스타일] — 전투 손패 · 포커스 프리뷰 · 보상 · 더미 모달 공유 */
+.game-card {
+  position: relative;
+  border-radius: 5px;
+  padding: 5px;
+  gap: 3px;
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(230, 194, 122, 0.08), transparent 62%),
+    linear-gradient(180deg, #211d24 0%, #131118 65%, #0b0a0f 100%);
+  border: 1.5px solid var(--df-bronze);
+  box-shadow:
+    inset 0 0 0 1px rgba(246, 224, 174, 0.14),
+    0 10px 22px rgba(0, 0, 0, 0.8);
+}
+.game-card.type-ATTACK {
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(217, 100, 89, 0.22), transparent 65%),
+    linear-gradient(180deg, var(--card-atk-top) 0%, var(--card-atk-mid) 52%, var(--card-atk-bot) 100%);
+  border-color: var(--card-atk-edge);
+}
+.game-card.type-MAGIC {
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(86, 194, 201, 0.22), transparent 65%),
+    linear-gradient(180deg, var(--card-mag-top) 0%, var(--card-mag-mid) 52%, var(--card-mag-bot) 100%);
+  border-color: var(--card-mag-edge);
+}
+.game-card.type-TOKEN {
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(185, 137, 245, 0.22), transparent 65%),
+    linear-gradient(180deg, var(--card-tok-top) 0%, var(--card-tok-mid) 52%, var(--card-tok-bot) 100%);
+  border-color: var(--card-tok-edge);
+}
+
+/* 외부 카드 프레임 이미지 슬롯 활성화 시 CSS 테두리 → 이미지 프레임 레이어 자동 전환 */
+.game-card.has-image-frame {
+  border-color: transparent;
+  background: #0d0c12;
+}
+.card-frame-overlay-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* 상단 좌측 육각 모따기 코스트 배지 */
+.game-card .card-cost-gem {
+  position: absolute;
+  top: -5px;
+  left: -3px;
+  width: 23px;
+  height: 27px;
+  border-radius: 0;
+  clip-path: var(--chamfer-cost);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: var(--df-num-shadow);
+  background: linear-gradient(180deg, #e06a4a 0%, #9c2b26 100%);
+  border: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 224, 178, 0.78);
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
+  z-index: 8;
+}
+.game-card.type-MAGIC .card-cost-gem {
+  background: linear-gradient(180deg, #3ea7b0 0%, #195c68 100%);
+}
+.game-card.type-TOKEN .card-cost-gem {
+  background: linear-gradient(180deg, #9863d6 0%, #522985 100%);
+}
+.game-card .card-cost-gem.cost-reduced {
+  background: linear-gradient(180deg, #4eb86e 0%, #1e6e3c 100%);
+}
+.game-card .card-cost-gem.cost-unaffordable {
+  background: linear-gradient(180deg, #4e4952 0%, #27242b 100%);
+  color: #b7aebc;
+}
+
+/* 카드 상단 이름 리본 */
+.game-card .card-header-ribbon {
+  min-height: 20px;
+  padding: 2px 4px 2px 21px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(10, 9, 14, 0.85) 0%, rgba(22, 18, 24, 0.72) 100%);
+  border-bottom: 1px solid rgba(230, 194, 122, 0.34);
+  display: flex;
+  align-items: center;
+  z-index: 3;
+}
+.game-card .card-title-text {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f6eedf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* 중앙 대형 아트워크 슬롯 (~58~60% 면적) */
+.game-card .card-art-window {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 76px;
+  height: auto;
+  padding: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(230, 194, 122, 0.36);
+  background: #0d0c13;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.game-card .card-art-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(230, 194, 122, 0.14) 0%, rgba(18, 15, 22, 0.65) 58%, rgba(7, 6, 11, 0.95) 100%),
+    repeating-linear-gradient(135deg, rgba(230, 194, 122, 0.045) 0 1px, transparent 1px 10px);
+}
+.game-card.type-ATTACK .card-art-backdrop {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(228, 86, 74, 0.3) 0%, rgba(42, 15, 20, 0.7) 55%, rgba(12, 7, 10, 0.96) 100%),
+    repeating-linear-gradient(135deg, rgba(255, 130, 110, 0.05) 0 1px, transparent 1px 10px);
+}
+.game-card.type-MAGIC .card-art-backdrop {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(78, 205, 196, 0.28) 0%, rgba(14, 38, 46, 0.72) 55%, rgba(8, 13, 19, 0.96) 100%),
+    repeating-linear-gradient(135deg, rgba(110, 232, 224, 0.05) 0 1px, transparent 1px 10px);
+}
+.game-card.type-TOKEN .card-art-backdrop {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(185, 137, 245, 0.3) 0%, rgba(34, 16, 48, 0.72) 55%, rgba(12, 8, 18, 0.96) 100%),
+    repeating-linear-gradient(135deg, rgba(197, 155, 255, 0.05) 0 1px, transparent 1px 10px);
+}
+
+.game-card .card-art-slot {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.game-card .card-art-slot.has-image .card-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.game-card .card-art-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 14px rgba(230, 194, 122, 0.22));
+}
+.game-card .card-art-emblem svg {
+  width: 56px;
+  height: 56px;
+  display: block;
+}
+
+/* 아트워크 창 하단 우측: 초소형 타입 뱃지 (공격 / 마법 — 좌상단 수치 배지와 비충돌 보장) */
+.game-card .card-type-pill {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  z-index: 4;
+  padding: 1px 4px;
+  border-radius: 2px;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(8, 8, 13, 0.82);
+  border: 1px solid rgba(230, 194, 122, 0.38);
+  color: #dfd3bd;
+  white-space: nowrap;
+}
+
+/* 아트워크 창 좌상단: 레퍼런스 스타일 플로팅 핵심 수치 (⚔ 10×2 / 🛡 18) */
+.game-card .card-stat-float {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgba(8, 8, 12, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  text-shadow: var(--df-num-shadow);
+  line-height: 1.1;
+}
+.game-card.type-ATTACK .card-stat-float {
+  color: #ffd6cc;
+}
+.game-card.type-MAGIC .card-stat-float {
+  color: #c8faf6;
+}
+.game-card .card-stat-svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+/* 하단 요약 텍스트 영역 (손패 1~2줄 요약, 글씨 잘림 금지) */
+.game-card.mode-summary .card-desc-box {
+  flex: 0 0 auto;
+  min-height: 33px;
+  padding: 3px 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(10, 9, 14, 0.88) 0%, rgba(7, 7, 11, 0.96) 100%);
+  border: 1px solid rgba(230, 194, 122, 0.22);
+  color: #eee5d4;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.28;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+/* 손패 하단 키보드 단축키 초슬림 힌트 */
+.game-card .card-footer-meta.is-hand-footer {
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  padding: 0;
+  font-size: 7.5px;
+  color: rgba(230, 194, 122, 0.58);
+  pointer-events: none;
+  z-index: 5;
+}
+.game-card .card-footer-meta.is-hand-footer .card-cast-hint {
+  display: none;
+}
+
+/* 손패 3단계 크기 (작게 / 보통 / 크게) 고정 px 확정 */
+#screen-combat.hand-compact .pov-stage-frame {
+  --card-w: 90px;
+  --card-h: 132px;
+}
+#screen-combat.hand-compact .pov-hand-dock .card-art-emblem svg {
+  width: 44px;
+  height: 44px;
+}
+#screen-combat.hand-compact .pov-hand-dock .card-desc-box {
+  min-height: 28px;
+  font-size: 8.8px;
+}
+
+#screen-combat.hand-expanded .pov-stage-frame {
+  --card-w: 146px;
+  --card-h: 222px;
+}
+#screen-combat.hand-expanded .pov-hand-dock .card-cost-gem {
+  width: 30px;
+  height: 34px;
+  font-size: 16px;
+  top: -7px;
+  left: -6px;
+}
+#screen-combat.hand-expanded .pov-hand-dock .card-header-ribbon {
+  min-height: 24px;
+  padding: 3px 6px 3px 25px;
+}
+#screen-combat.hand-expanded .pov-hand-dock .card-title-text {
+  font-size: 12px;
+}
+#screen-combat.hand-expanded .pov-hand-dock .card-art-emblem svg {
+  width: 64px;
+  height: 64px;
+}
+#screen-combat.hand-expanded .pov-hand-dock .card-stat-float {
+  font-size: 12px;
+  padding: 2px 6px;
+}
+#screen-combat.hand-expanded .pov-hand-dock .card-desc-box {
+  min-height: 46px;
+  font-size: 11px;
+  line-height: 1.36;
+  padding: 5px 6px;
+  -webkit-line-clamp: 3;
+}

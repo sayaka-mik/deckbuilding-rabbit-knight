@@ -23,8 +23,9 @@ const FX_COLOR_MAP = {
 const GROUND_Y = -0.11; // 자연 필드 중앙 결투 공터 지면 높이
 
 export class BattleStage {
-  constructor({ events }) {
+  constructor({ events, backgroundOnly = false }) {
     this.events = events;
+    this.backgroundOnly = Boolean(backgroundOnly);
     this.THREE = null;
     this.container = null;
     this.screenEl = null;
@@ -101,6 +102,10 @@ export class BattleStage {
       this._initThree();
       this.isReady = true;
       this.screenEl.classList.add('three-active');
+      if (this.backgroundOnly) {
+        this.screenEl.classList.add('three-bg-only');
+        this.container.classList.add('is-bg-only');
+      }
 
       if (this.pendingEnterCtx) this._handleStageEnter(this.pendingEnterCtx);
       if (this.pendingSyncData) this._handleStageSync(this.pendingSyncData);
@@ -187,6 +192,12 @@ export class BattleStage {
     this.actors.player = this._createActorRig('player', -2.35);
     this.actors.enemy = this._createActorRig('enemy', 2.35);
 
+    // 2A: 배경 전용 모드에서는 3D 캐릭터 빌보드를 숨기고 DOM POVStage가 고화질 적 포트레이트를 전담
+    if (this.backgroundOnly) {
+      this.actors.player.root.visible = false;
+      this.actors.enemy.root.visible = false;
+    }
+
     // 카드 드래그 타겟팅 시 적 발밑에 은은하게 점등되는 3D 바닥 조준 링 (레거시 사각 박스 대체)
     const retMat = new THREE.MeshBasicMaterial({
       color: 0xff6b86,
@@ -202,6 +213,11 @@ export class BattleStage {
     this.actors.enemy.root.add(this.targetReticle);
 
     this.effectVisuals = new EffectVisualsManager(THREE, this.scene, this.lights, this.actors);
+    if (this.backgroundOnly && this.effectVisuals?.actorAuras) {
+      Object.values(this.effectVisuals.actorAuras).forEach((aura) => {
+        if (aura?.group) aura.group.visible = false;
+      });
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this._onResize());
@@ -368,6 +384,7 @@ export class BattleStage {
   }
 
   _updateActorTexture(side, name) {
+    if (this.backgroundOnly) return;
     const rig = this.actors[side];
     if (!rig || !name || rig.currentName === name) return;
 
@@ -513,6 +530,15 @@ export class BattleStage {
   }
 
   _handleCardPlay(cardId, cardType) {
+    if (this.backgroundOnly) {
+      // 배경 전용 모드: 3D 캐릭터 돌진 대신 배경 카메라 펄스 및 날씨/번개 컨셉 연출만 실행
+      this.camActionShot = { azimuth: 0, elevation: 2.32, radiusOffset: -0.45, lookX: 0, lookY: 1.5 };
+      this.camActionTimer = 0.48;
+      if (this.effectVisuals && cardId === '047') {
+        this.effectVisuals.triggerCardConceptVfx(cardId, cardType);
+      }
+      return;
+    }
     // 자해/쌍방 마법 카드는 돌진 모션 금지 — 오직 적을 향한 직접 공격 카드만 가벼운 전진 준비
     if (cardType === 'ATTACK' && this.actors.player) {
       this.actors.player.lungeTimer = 0.24;
@@ -548,6 +574,14 @@ export class BattleStage {
    * - MISS: 대상의 재빠른 회피 모션
    */
   triggerFx(side, fxClass, meta = {}) {
+    if (this.backgroundOnly) {
+      // 배경 전용 모드: 타격/피격 시 배경 카메라 미세 흔들림과 대기 림 라이트 반응만 수행
+      const kind = meta.kind || '';
+      if (kind === 'ATTACK_STRIKE' || kind === 'SKILL_BURST' || kind === 'COUNTER') {
+        this.shakeIntensity = Math.min(0.24, this.shakeIntensity + 0.12);
+      }
+      return;
+    }
     const rig = this.actors[side];
     if (!rig) return;
 
@@ -773,11 +807,27 @@ export class BattleStage {
     if (!this.camera) return;
     const aspect = width / Math.max(1, height);
     this.camera.aspect = aspect;
-    this.baseCamRadius = aspect < 1.45 ? 10.8 : (aspect > 2.0 ? 8.3 : 8.9);
+    if (this.backgroundOnly) {
+      this.camera.fov = aspect < 0.75 ? 52 : 44;
+      this.baseCamRadius = aspect < 0.75 ? 7.6 : 8.4;
+    } else {
+      this.baseCamRadius = aspect < 1.45 ? 10.8 : (aspect > 2.0 ? 8.3 : 8.9);
+    }
     this.camera.updateProjectionMatrix();
   }
 
   _resolveTargetCameraShot() {
+    if (this.backgroundOnly) {
+      // 2A: 아웃포커싱 3D 배경 전용 완만한 시네마틱 유영 구도
+      const turnShift = this.isEnemyTurn ? 0.08 : -0.04;
+      return {
+        azimuth: turnShift + Math.sin(this.elapsed * 0.24) * 0.09,
+        elevation: 2.38 + Math.sin(this.elapsed * 0.32) * 0.1,
+        radiusOffset: Math.cos(this.elapsed * 0.2) * 0.25 + (this.camActionTimer > 0 ? -0.45 : 0),
+        lookX: Math.sin(this.elapsed * 0.18) * 0.35,
+        lookY: 1.48
+      };
+    }
     if (this.combatVictory) {
       return {
         azimuth: -0.22 + Math.sin(this.elapsed * 0.45) * 0.08,
@@ -885,9 +935,11 @@ export class BattleStage {
     // 1) 카메라 공전을 먼저 갱신한 뒤
     this._updateCamera(dt);
 
-    // 2) 발이 땅에 고정된 캐릭터들이 항상 카메라 정면을 바라보도록 빌보드 갱신
-    this._updateActorRig(this.actors.player, dt);
-    this._updateActorRig(this.actors.enemy, dt);
+    // 2) 발이 땅에 고정된 캐릭터들이 항상 카메라 정면을 바라보도록 빌보드 갱신 (배경 전용 모드에서는 생략)
+    if (!this.backgroundOnly) {
+      this._updateActorRig(this.actors.player, dt);
+      this._updateActorRig(this.actors.enemy, dt);
+    }
 
     // 3) 드래그 타겟팅 3D 바닥 조준 링 갱신
     if (this.targetReticle) {

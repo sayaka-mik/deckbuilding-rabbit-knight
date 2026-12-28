@@ -1,0 +1,843 @@
+/* ============================================================================
+   [portraitShell.css] 2.8~3단계 — 2-레이어(Full-Bleed + 540×960) & 전역 다크 판타지 모따기 통일
+   - Layer 0 (#global-backdrop-layer): 100vw × 100dvh 풀블리드 배경
+   - Layer 1 (#app): 고정 540px × 960px, 균일 transform: scale
+   - 쉘 내부 모든 화면/모달/버튼/카드에 다크 판타지 모따기 청동·금·청록 토큰 동기화
+   ============================================================================ */
+
+/* 인라인 UI SVG 정렬 공용 유틸리티 */
+.ui-ico,
+.ui-inline-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.14em;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.ui-svg-ico {
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   [Layer 0] Full-Bleed 배경 레이어 (100vw × 100dvh, 창 전체 빈틈없이 채움)
+   -------------------------------------------------------------------------- */
+.global-backdrop-layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #050508;
+}
+
+.global-backdrop-base {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(132, 84, 52, 0.24) 0%, rgba(18, 16, 24, 0.86) 54%, #050508 100%),
+    repeating-linear-gradient(135deg, rgba(230, 194, 122, 0.024) 0 1px, transparent 1px 28px);
+}
+
+.global-backdrop-layer .backdrop-layer-item {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.global-backdrop-layer #lobby-bg-canvas {
+  z-index: 1;
+}
+.global-backdrop-layer #combat-stage-canvas-wrap {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(138, 78, 48, 0.28) 0%, rgba(20, 16, 24, 0.82) 54%, #06060a 100%);
+}
+.global-backdrop-layer #vn-bg-canvas-wrap {
+  z-index: 2;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(230, 194, 122, 0.16), transparent 52%),
+    linear-gradient(180deg, #10101a 0%, #1a1826 68%, #090910 100%);
+}
+
+.global-backdrop-layer #combat-stage-canvas-wrap canvas,
+.global-backdrop-layer #vn-bg-canvas-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.global-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(5, 4, 9, 0.48) 78%, rgba(2, 2, 6, 0.82) 100%);
+}
+
+body[data-active-screen="screen-start"] .global-backdrop-layer #lobby-bg-canvas {
+  opacity: 1;
+}
+body[data-active-screen="screen-combat"] .global-backdrop-layer #combat-stage-canvas-wrap {
+  opacity: 1;
+}
+body[data-active-screen="screen-vn"] .global-backdrop-layer #vn-bg-canvas-wrap {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   [Layer 1] 고정 가상 해상도 코어 쉘 (#app = 540px × 960px, 균일 스케일링)
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 {
+  --screen-pad: 10px;
+  --card-w: 104px;
+  --card-h: 162px;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: #050508;
+}
+
+body.shell-portrait-9x16 .portrait-hint-bar,
+body.shell-portrait-9x16 #btn-aspect-lobby,
+body.shell-portrait-9x16 #btn-menu-aspect {
+  display: none !important;
+}
+
+body.shell-portrait-9x16 #app {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 10;
+  width: 540px !important;
+  height: 960px !important;
+  min-width: 540px !important;
+  max-width: 540px !important;
+  min-height: 960px !important;
+  max-height: 960px !important;
+  flex-shrink: 0;
+  margin: 0;
+  transform-origin: center center;
+  overflow: hidden;
+  border-radius: 0;
+  border-left: 1px solid rgba(230, 194, 122, 0.26);
+  border-right: 1px solid rgba(230, 194, 122, 0.26);
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(230, 194, 122, 0.09), transparent 55%),
+    linear-gradient(180deg, rgba(15, 14, 20, 0.94) 0%, rgba(9, 9, 14, 0.96) 100%);
+  box-shadow:
+    0 0 90px rgba(0, 0, 0, 0.88),
+    0 0 28px rgba(230, 194, 122, 0.08);
+}
+
+body.shell-portrait-9x16[data-active-screen="screen-start"] #app,
+body.shell-portrait-9x16[data-active-screen="screen-combat"] #app,
+body.shell-portrait-9x16[data-active-screen="screen-vn"] #app {
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   [전역 다크 판타지 모따기 버튼 · 패널 · 헤더 톤 동기화]
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 button,
+body.shell-portrait-9x16 .pill-btn {
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: linear-gradient(180deg, #25222a 0%, #141319 100%);
+  border: 1px solid rgba(212, 168, 92, 0.48);
+  color: #f0e6d2;
+}
+body.shell-portrait-9x16 button:hover:not(:disabled),
+body.shell-portrait-9x16 .pill-btn:hover:not(:disabled) {
+  border-color: var(--df-gold-bright);
+  color: #fff;
+  background: linear-gradient(180deg, #322c36 0%, #1c1922 100%);
+}
+body.shell-portrait-9x16 button.primary,
+body.shell-portrait-9x16 .pill-btn.active {
+  background: linear-gradient(180deg, #21666c 0%, #123b42 100%);
+  border-color: var(--df-teal-bright);
+  color: #f2fffe;
+}
+body.shell-portrait-9x16 button.primary:hover:not(:disabled),
+body.shell-portrait-9x16 .pill-btn.active:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2c8188 0%, #174c54 100%);
+}
+
+body.shell-portrait-9x16 .screen {
+  padding: 12px 12px 14px;
+  gap: 9px;
+  overflow: hidden;
+}
+
+body.shell-portrait-9x16 .screen-header {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+body.shell-portrait-9x16 .screen-header-title {
+  font-size: 16px;
+  color: var(--df-gold-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   [전역 모달·토스트 540×960 쉘 내부 고정 + 다크 판타지 모따기 프레임]
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 .modal-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 14px;
+  background: rgba(5, 5, 9, 0.8);
+}
+body.shell-portrait-9x16 .modal-card,
+body.shell-portrait-9x16 .modal-card.wide-gallery {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 840px;
+  padding: 14px 15px;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(230, 194, 122, 0.1), transparent 55%),
+    linear-gradient(180deg, rgba(24, 21, 29, 0.98) 0%, rgba(12, 11, 16, 0.99) 100%);
+  border: 1.5px solid var(--border-gold);
+}
+body.shell-portrait-9x16 .modal-card .screen-header {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(212, 168, 92, 0.28);
+}
+body.shell-portrait-9x16 .modal-card .screen-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+body.shell-portrait-9x16 .modal-card .screen-header-actions .pill-btn {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+body.shell-portrait-9x16 .pile-summary-bar {
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: rgba(12, 11, 16, 0.9);
+  border: 1px solid rgba(212, 168, 92, 0.34);
+}
+body.shell-portrait-9x16 .pile-stat-pill {
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  background: rgba(30, 26, 36, 0.92);
+  border: 1px solid rgba(212, 168, 92, 0.36);
+}
+
+/* 덱/묘지/마스터 덱 카드 갤러리 모달: 540×960 폭 기준 2열 고정 그리드 (모든 카드 동일 폭 강제) */
+body.shell-portrait-9x16 .pile-card-gallery {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: stretch;
+  align-items: start;
+  gap: 12px;
+  max-height: 560px;
+  padding: 12px 8px 14px;
+  overflow-x: hidden;
+}
+body.shell-portrait-9x16 .pile-card-gallery .pile-card-item,
+body.shell-portrait-9x16 .pile-card-gallery .reward-card-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+body.shell-portrait-9x16 .pile-card-gallery .pile-card-item .game-card,
+body.shell-portrait-9x16 .pile-card-gallery .game-card,
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-showcase"] .reward-card-wrap .game-card,
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-grid"] .reward-card-wrap .game-card,
+body.shell-portrait-9x16 .sanctuary-grid .reward-card-wrap .game-card {
+  width: 100%;
+  min-width: 0;
+  height: 266px;
+  padding: 8px;
+  gap: 5px;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-cost-gem,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-cost-gem {
+  width: 28px;
+  height: 32px;
+  font-size: 15px;
+  top: -7px;
+  left: -6px;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-header-ribbon,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-header-ribbon {
+  min-height: 24px;
+  padding: 2px 6px 2px 24px;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-title-text,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-title-text {
+  font-size: 12px;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-art-window,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-art-window {
+  flex: 0 0 98px;
+  min-height: 98px;
+  height: 98px;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-art-emblem svg,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-art-emblem svg {
+  width: 50px;
+  height: 50px;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-desc-box,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-desc-box {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
+  background: rgba(9, 9, 14, 0.88);
+  border: 1px solid rgba(230, 194, 122, 0.22);
+  color: #efe6d6;
+  overflow-y: auto;
+}
+body.shell-portrait-9x16 .pile-card-gallery .game-card .card-footer-meta,
+body.shell-portrait-9x16 .reward-card-wrap .game-card .card-footer-meta {
+  font-size: 9.5px;
+  color: var(--text-sub);
+}
+
+body.shell-portrait-9x16 #menu-pile-buttons {
+  flex-wrap: wrap;
+}
+body.shell-portrait-9x16 #menu-pile-buttons button {
+  min-width: 140px;
+  font-size: 12px;
+  padding: 8px 10px;
+}
+body.shell-portrait-9x16 .audio-slider-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.shell-portrait-9x16 .audio-slider-label {
+  min-width: 72px;
+  font-size: 12px;
+}
+body.shell-portrait-9x16 .ui-toast {
+  position: absolute;
+  max-width: 500px;
+  white-space: normal;
+  text-align: center;
+  font-size: 12px;
+  padding: 9px 16px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+  border: 1px solid var(--border-gold);
+  background: rgba(16, 15, 22, 0.96);
+}
+
+/* --------------------------------------------------------------------------
+   [화면 1] 타이틀 로비 (#screen-start) — 540×960 다크 판타지 세로 허브
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 #screen-start {
+  padding: 0;
+  background: transparent;
+}
+body.shell-portrait-9x16 .lobby-shell {
+  padding: 14px 16px 18px;
+  gap: 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body.shell-portrait-9x16 .lobby-topbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+body.shell-portrait-9x16 .lobby-brand-pill {
+  align-self: center;
+  font-size: 11.5px;
+  padding: 5px 14px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+  border: 1px solid rgba(230, 194, 122, 0.45);
+  background: rgba(16, 15, 22, 0.88);
+  color: var(--df-gold-bright);
+}
+body.shell-portrait-9x16 .lobby-tools {
+  justify-content: center;
+  gap: 6px;
+}
+body.shell-portrait-9x16 .lobby-tools .pill-btn {
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+body.shell-portrait-9x16 .lobby-main {
+  grid-template-columns: 1fr;
+  align-content: center;
+  gap: 20px;
+  max-width: 100%;
+}
+body.shell-portrait-9x16 .lobby-hero {
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+body.shell-portrait-9x16 .lobby-portrait-stage {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+body.shell-portrait-9x16 #main-logo-slot {
+  width: 120px;
+  height: 120px;
+  border-radius: 0;
+  clip-path: var(--chamfer-lg);
+  border: 2px solid var(--border-gold);
+}
+body.shell-portrait-9x16 .lobby-title {
+  font-size: 34px;
+  color: var(--df-gold-bright);
+}
+body.shell-portrait-9x16 .lobby-korean-sub {
+  font-size: 15px;
+}
+body.shell-portrait-9x16 .lobby-status-card {
+  width: 100%;
+  max-width: 100%;
+  font-size: 12.5px;
+  padding: 10px 14px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+  border: 1px solid rgba(212, 168, 92, 0.36);
+  background: rgba(16, 15, 22, 0.88);
+}
+body.shell-portrait-9x16 .lobby-cta-stack {
+  gap: 11px;
+}
+body.shell-portrait-9x16 .lobby-cta-card {
+  padding: 14px 16px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+}
+body.shell-portrait-9x16 .cta-icon-box {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+}
+body.shell-portrait-9x16 .cta-title {
+  font-size: 16px;
+}
+body.shell-portrait-9x16 .cta-desc {
+  font-size: 11.5px;
+}
+
+/* --------------------------------------------------------------------------
+   [화면 2] 세이브 슬롯 (#screen-save) & [화면 3] 스토리 목록 (#screen-story-list)
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 .save-content {
+  padding-right: 0;
+  gap: 10px;
+}
+body.shell-portrait-9x16 .autosave-banner {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px 14px;
+  gap: 9px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+}
+body.shell-portrait-9x16 .save-slots-grid {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+body.shell-portrait-9x16 .save-slot-card {
+  min-height: 0;
+  padding: 13px;
+  gap: 8px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+}
+body.shell-portrait-9x16 .save-slot-header {
+  flex-wrap: wrap;
+}
+body.shell-portrait-9x16 .save-actions {
+  max-width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   [화면 4] 스토리 비주얼 노벨 (#screen-vn)
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 #screen-vn {
+  background: transparent;
+}
+body.shell-portrait-9x16 .vn-illust-area {
+  background: transparent;
+  border-color: rgba(230, 194, 122, 0.34);
+  border-radius: 0;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.32);
+}
+body.shell-portrait-9x16 .vn-cast-layer {
+  padding: 0 6px;
+}
+body.shell-portrait-9x16 .vn-char-slot {
+  width: 52%;
+}
+body.shell-portrait-9x16 .vn-cast-layer.solo-cast .vn-char-slot.left {
+  transform: translateX(46%);
+}
+body.shell-portrait-9x16 .vn-cast-layer.solo-cast .vn-char-slot.left.is-speaking {
+  transform: translateX(46%) translateY(-4px) scale(1.04);
+}
+body.shell-portrait-9x16 .vn-char-img {
+  height: 112%;
+  margin-top: 22px;
+}
+body.shell-portrait-9x16 .vn-location-badge {
+  top: 10px;
+  left: 10px;
+  font-size: 11px;
+  padding: 5px 11px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+}
+body.shell-portrait-9x16 .vn-textbox {
+  min-height: 146px;
+  padding: 14px 16px 12px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+  border-color: var(--border-gold);
+}
+body.shell-portrait-9x16 .vn-dialogue-text {
+  font-size: 14px;
+  line-height: 1.58;
+}
+body.shell-portrait-9x16 .vn-choices {
+  grid-template-columns: 1fr;
+}
+
+/* --------------------------------------------------------------------------
+   [화면 5] 1인칭 POV 전투 (#screen-combat) — 540×960 고정 px 확정 + @media 차단
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 #screen-combat {
+  padding: 0;
+  background: transparent;
+}
+body.shell-portrait-9x16 .pov-stage-frame {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  box-shadow: none;
+  --card-w: 104px;
+  --card-h: 162px;
+}
+body.shell-portrait-9x16 #screen-combat.hand-compact .pov-stage-frame {
+  --card-w: 90px;
+  --card-h: 132px;
+}
+body.shell-portrait-9x16 #screen-combat.hand-expanded .pov-stage-frame {
+  --card-w: 146px;
+  --card-h: 222px;
+}
+body.shell-portrait-9x16 .pov-stage-frame .combat-ui-shell {
+  padding: 6px 8px 6px;
+  gap: 4px;
+}
+body.shell-portrait-9x16 .pov-stage-frame .combat-topbar {
+  padding: 4px 7px;
+  gap: 5px;
+}
+body.shell-portrait-9x16 .pov-stage-frame .turn-phase-pill,
+body.shell-portrait-9x16 .pov-stage-frame .floor-pill {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+body.shell-portrait-9x16 .pov-stage-frame .topbar-right .pill-btn {
+  padding: 4px 8px;
+  min-height: 26px;
+  font-size: 10.5px;
+}
+body.shell-portrait-9x16 .pov-enemy-img {
+  height: 74%;
+}
+body.shell-portrait-9x16 .pov-enemy-hud {
+  padding-top: 2px;
+}
+body.shell-portrait-9x16 .pov-enemy-hud-center {
+  width: 248px;
+  gap: 3px;
+}
+body.shell-portrait-9x16 .pov-enemy-hud .enemy-intent-pill {
+  padding: 2px 12px 2px 8px;
+  gap: 5px;
+}
+body.shell-portrait-9x16 .pov-enemy-hud .intent-icon { font-size: 15px; }
+body.shell-portrait-9x16 .pov-enemy-hud .intent-value { font-size: 19px; }
+body.shell-portrait-9x16 .pov-enemy-hud .intent-name { font-size: 10.5px; max-width: 118px; }
+body.shell-portrait-9x16 .pov-enemy-hud .actor-battle-plate.enemy-plate {
+  padding: 3px 8px 4px;
+  gap: 2px;
+}
+body.shell-portrait-9x16 .pov-enemy-hud .actor-name-label { font-size: 11.5px; }
+body.shell-portrait-9x16 .pov-enemy-hud .hp-bar-outer { height: 14px; }
+body.shell-portrait-9x16 .pov-enemy-hud .hp-bar-text { font-size: 10.5px; }
+body.shell-portrait-9x16 .pov-enemy-hud .status-framed-box { min-height: 16px; }
+
+body.shell-portrait-9x16 .pov-player-hud-row .energy-orb { width: 62px; height: 62px; }
+body.shell-portrait-9x16 .pov-player-hud-row .energy-orb::before { inset: -5px; }
+body.shell-portrait-9x16 .pov-player-hud-row .energy-orb-num { font-size: 24px; }
+body.shell-portrait-9x16 .pov-player-hud-row .energy-orb-max { font-size: 13px; }
+body.shell-portrait-9x16 .pov-player-hud-row .energy-orb-label { font-size: 8.5px; }
+body.shell-portrait-9x16 .pov-player-hud-row .ap-gem { width: 9px; height: 9px; }
+body.shell-portrait-9x16 .pov-player-hud-row .pile-widget-btn { width: 92px; height: 34px; }
+body.shell-portrait-9x16 .pov-player-hud-row .pile-widget-btn.grave-pile { width: 94px; }
+body.shell-portrait-9x16 .pov-player-hud-row .pile-icon svg { width: 14px; height: 14px; }
+body.shell-portrait-9x16 .pov-player-hud-row .hand-size-toggle-btn { width: auto; min-width: 72px; min-height: 22px; font-size: 9.5px; padding: 2px 8px; }
+body.shell-portrait-9x16 .pov-player-hud-row .end-turn-action-btn { width: 96px; height: 50px; }
+body.shell-portrait-9x16 .pov-player-hud-row .actor-battle-plate.player-plate { padding: 5px 9px 6px; gap: 3px; }
+body.shell-portrait-9x16 .pov-player-hud-row .actor-name-label { font-size: 11.5px; }
+body.shell-portrait-9x16 .pov-player-hud-row .hp-bar-outer { height: 17px; }
+body.shell-portrait-9x16 .pov-player-hud-row .hp-bar-text { font-size: 11.5px; }
+body.shell-portrait-9x16 .pov-player-hud-row .status-framed-box { min-height: 18px; }
+
+body.shell-portrait-9x16 .pov-hand-dock .hand-stage { padding: 0 4px 4px; }
+body.shell-portrait-9x16 #screen-combat.hand-expanded .pov-hand-dock .card-cost-gem { width: 30px; height: 34px; font-size: 16px; }
+body.shell-portrait-9x16 #screen-combat.hand-expanded .pov-hand-dock .card-title-text { font-size: 12px; }
+body.shell-portrait-9x16 #screen-combat.hand-expanded .pov-hand-dock .card-desc-box { font-size: 11px; padding: 5px 6px; }
+
+/* 컷인 & 플로팅 데미지 텍스트: 540×960 고정 px */
+body.shell-portrait-9x16 .cutin-band { height: 108px; }
+body.shell-portrait-9x16 .cutin-eyebrow { font-size: 11px; }
+body.shell-portrait-9x16 .cutin-title { font-size: 32px; }
+body.shell-portrait-9x16 .fct-text { font-size: 28px; text-shadow: var(--df-num-shadow); }
+body.shell-portrait-9x16 .fct-sm { font-size: 18px; }
+
+/* --------------------------------------------------------------------------
+   [화면 6] 갈림길 · 출발 보급 · 보상 · 캠프 · 호수 · 패배 (#screen-choice)
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 .run-topbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+  background: linear-gradient(180deg, rgba(24, 21, 29, 0.94) 0%, rgba(12, 11, 16, 0.96) 100%);
+  border: 1px solid rgba(212, 168, 92, 0.44);
+}
+body.shell-portrait-9x16 .run-topbar-stats {
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+body.shell-portrait-9x16 .run-topbar-passives {
+  max-width: 100%;
+}
+body.shell-portrait-9x16 .run-topbar-passives:empty {
+  display: none;
+}
+body.shell-portrait-9x16 .run-topbar .screen-header-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+body.shell-portrait-9x16 .run-topbar .screen-header-actions .pill-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+body.shell-portrait-9x16 .choice-floor-track {
+  gap: 5px;
+}
+body.shell-portrait-9x16 .floor-step-dot {
+  width: 18px;
+  height: 6px;
+}
+body.shell-portrait-9x16 .floor-step-dot.current {
+  width: 26px;
+}
+body.shell-portrait-9x16 .choice-subtitle {
+  font-size: 12px;
+}
+
+body.shell-portrait-9x16 .choice-filter-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+}
+body.shell-portrait-9x16 .filter-group {
+  gap: 5px;
+}
+body.shell-portrait-9x16 .filter-chip {
+  padding: 5px 9px;
+  font-size: 11px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+}
+body.shell-portrait-9x16 .draft-tray {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+body.shell-portrait-9x16 .draft-slot-pill {
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+}
+
+/* 기본 목록은 1열, 카드/포털/컬렉터블은 540×960 전용 2열 고정 그리드 */
+body.shell-portrait-9x16 .scroll-list {
+  grid-template-columns: 1fr;
+  gap: 11px;
+  padding: 6px 4px 12px;
+  overflow-x: hidden;
+}
+
+body.shell-portrait-9x16 .scroll-list[data-layout="nodes"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  align-items: stretch;
+  gap: 11px;
+}
+body.shell-portrait-9x16 .node-portal-card {
+  width: 100%;
+  min-height: 174px;
+  padding: 15px 12px 13px;
+  gap: 8px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+}
+body.shell-portrait-9x16 .node-portal-card:only-child,
+body.shell-portrait-9x16 .node-portal-card:nth-child(3):last-child {
+  grid-column: 1 / -1;
+  max-width: 248px;
+  justify-self: center;
+}
+body.shell-portrait-9x16 .node-portal-icon {
+  width: 56px;
+  height: 56px;
+  font-size: 26px;
+}
+body.shell-portrait-9x16 .node-portal-title {
+  font-size: 15.5px;
+}
+body.shell-portrait-9x16 .node-portal-desc {
+  font-size: 11.5px;
+  line-height: 1.44;
+}
+
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-showcase"],
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-grid"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  justify-items: stretch;
+  gap: 12px;
+  padding: 10px 6px 14px;
+}
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-showcase"] .reward-card-wrap,
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-grid"] .reward-card-wrap,
+body.shell-portrait-9x16 .sanctuary-grid .reward-card-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+body.shell-portrait-9x16 .scroll-list[data-layout="showcase"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  justify-items: center;
+  gap: 12px;
+}
+body.shell-portrait-9x16 .scroll-list[data-layout="showcase"] .collectible-card {
+  width: 100%;
+  max-width: 236px;
+  height: 262px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+}
+body.shell-portrait-9x16 .scroll-list[data-layout="showcase"] .collectible-card:nth-child(3):last-child,
+body.shell-portrait-9x16 .scroll-list[data-layout="cards-showcase"] .reward-card-wrap:nth-child(3):last-child {
+  grid-column: 1 / -1;
+  max-width: 224px;
+  justify-self: center;
+}
+
+body.shell-portrait-9x16 .scroll-list[data-layout="sanctuary"] {
+  gap: 11px;
+  align-items: stretch;
+}
+body.shell-portrait-9x16 .sanctuary-hero-card {
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 15px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+}
+body.shell-portrait-9x16 .sanctuary-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+body.shell-portrait-9x16 .sanctuary-grid .collectible-card {
+  width: 100%;
+  max-width: 236px;
+  height: 254px;
+  border-radius: 0;
+  clip-path: var(--chamfer-md);
+}
+
+/* --------------------------------------------------------------------------
+   [화면 7] 도감 (#screen-codex) & [화면 8] 패치노트 (#screen-patch)
+   -------------------------------------------------------------------------- */
+body.shell-portrait-9x16 .codex-tabs {
+  gap: 5px;
+}
+body.shell-portrait-9x16 .codex-tab {
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 0;
+  clip-path: var(--chamfer-xs);
+}
+body.shell-portrait-9x16 .scroll-list[data-layout="collectible-grid"],
+body.shell-portrait-9x16 .scroll-list[data-layout="enemy-codex-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+body.shell-portrait-9x16 .scroll-list[data-layout="collectible-grid"] .collectible-card {
+  width: 100%;
+  max-width: 100%;
+  height: 266px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+}
+body.shell-portrait-9x16 .scroll-list[data-layout="enemy-codex-grid"] .collectible-card {
+  width: 100%;
+  max-width: 100%;
+  height: 296px;
+  border-radius: 0;
+  clip-path: var(--chamfer-sm);
+}

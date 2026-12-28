@@ -232,3 +232,50 @@ export function getCardArchetypeKey(cardId) {
   }
   return 'GENERAL';
 }
+
+/**
+ * 전역 UI 시스템 이모지 대체용 다크 판타지 인라인 SVG 아이콘 사전 (리눅스/헤드리스 ☒ 깨짐 완전 제거)
+ */
+const UI_SVG_PATHS = {
+  sword: '<path d="M14.5 3.5L20.5 9.5L9.5 20.5H3.5V14.5L14.5 3.5Z" fill="currentColor" opacity="0.22"/><path d="M12.5 5.5L18.5 11.5"/><path d="M4 20L9 15"/>',
+  shield: '<path d="M12 2.5L19.5 5.5V11.8C19.5 16.5 16.2 19.9 12 21.5C7.8 19.9 4.5 16.5 4.5 11.8V5.5L12 2.5Z" fill="currentColor" opacity="0.22"/><path d="M12 6.5V16.5"/>',
+  bolt: '<path d="M13 2L5 13H11.5L10.5 22L19 10.5H12.8L13 2Z" fill="currentColor" opacity="0.32"/>',
+  skull: '<path d="M6 10.5A6 6 0 1 1 18 10.5C18 13.1 16.6 15.1 15 16V19H9V16C7.4 15.1 6 13.1 6 10.5Z" fill="currentColor" opacity="0.22"/><circle cx="9.5" cy="11" r="1.3" fill="currentColor"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor"/><path d="M10.5 19V16.5M13.5 19V16.5"/>',
+  drop: '<path d="M12 3C15.5 8 18 11.2 18 14.5A6 6 0 0 1 6 14.5C6 11.2 8.5 8 12 3Z" fill="currentColor" opacity="0.28"/>',
+  heart: '<path d="M12 20.5C12 20.5 4 15.3 4 9.2A4.4 4.4 0 0 1 12 6.6A4.4 4.4 0 0 1 20 9.2C20 15.3 12 20.5 12 20.5Z" fill="currentColor" opacity="0.3"/>',
+  sparkle: '<path d="M12 2.5L14.3 9.2L21 11.5L14.3 13.8L12 20.5L9.7 13.8L3 11.5L9.7 9.2L12 2.5Z" fill="currentColor" opacity="0.28"/>',
+  flame: '<path d="M12.5 2.5C15.8 6 18.5 9.2 18.5 13.5A6.5 6.5 0 0 1 5.5 13.5C5.5 10.2 7.4 7.7 9.5 6C9.4 8.2 10.5 9.3 11.8 9.8C11.5 7 11.8 4.8 12.5 2.5Z" fill="currentColor" opacity="0.28"/>',
+  thorn: '<polygon points="12,2.5 14.8,9.2 21.5,12 14.8,14.8 12,21.5 9.2,14.8 2.5,12 9.2,9.2" fill="currentColor" opacity="0.24"/><circle cx="12" cy="12" r="2"/>',
+  ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6L18 18"/>',
+  scroll: '<path d="M6 4H17A2 2 0 0 1 19 6V17A3 3 0 0 1 16 20H7A2 2 0 0 1 5 18V5A1 1 0 0 1 6 4Z" fill="currentColor" opacity="0.18"/><path d="M9 8.5H15M9 12H15M9 15.5H13"/>',
+  menu: '<path d="M4 6.5H20M4 12H20M4 17.5H20"/>',
+  speed: '<polygon points="4,6 11,12 4,18" fill="currentColor" opacity="0.3"/><polygon points="12,6 19,12 12,18" fill="currentColor" opacity="0.3"/>',
+  skip: '<polygon points="4,6 12,12 4,18" fill="currentColor" opacity="0.3"/><polygon points="12,6 19,12 12,18" fill="currentColor" opacity="0.3"/><path d="M20 6V18"/>',
+  fullscreen: '<path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12V20H6.5A2.5 2.5 0 0 0 4 21V5.5Z" fill="currentColor" opacity="0.18"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12V20H17.5A2.5 2.5 0 0 1 20 21V5.5Z" fill="currentColor" opacity="0.12"/>',
+  save: '<path d="M5 3.5H16.5L20 7V19.5A1 1 0 0 1 19 20.5H5A1 1 0 0 1 4 19.5V4.5A1 1 0 0 1 5 3.5Z" fill="currentColor" opacity="0.18"/><rect x="8" y="3.5" width="7" height="5"/><rect x="7.5" y="13" width="9" height="7.5"/>',
+  patch: '<rect x="5" y="3.5" width="14" height="17" rx="1.5" fill="currentColor" opacity="0.16"/><path d="M8.5 8H15.5M8.5 12H15.5M8.5 16H12.5"/>',
+  audioOn: '<polygon points="4,9 8.5,9 13.5,5 13.5,19 8.5,15 4,15" fill="currentColor" opacity="0.28"/><path d="M16.5 8.5A5 5 0 0 1 16.5 15.5M19 6A8.5 8.5 0 0 1 19 18"/>',
+  audioOff: '<polygon points="4,9 8.5,9 13.5,5 13.5,19 8.5,15 4,15" fill="currentColor" opacity="0.22"/><path d="M16 9L21 15M21 9L16 15"/>',
+  mixer: '<path d="M4 7H20M4 12H20M4 17H20"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><circle cx="11" cy="17" r="2.2" fill="currentColor"/>',
+  castle: '<path d="M4 20V8H7V11H10V8H14V11H17V8H20V20H4Z" fill="currentColor" opacity="0.22"/><path d="M10 20V15A2 2 0 0 1 14 15V20"/>',
+  floor: '<path d="M5 20V9L12 4L19 9V20H5Z" fill="currentColor" opacity="0.2"/><path d="M9 20V13H15V20"/>',
+  deck: '<rect x="4" y="4" width="11" height="14" rx="1.5" fill="currentColor" opacity="0.22"/><path d="M9 20H18A1.5 1.5 0 0 0 19.5 18.5V8"/><polygon points="9.5,8.5 12,11 9.5,13.5 7,11" fill="currentColor"/>',
+  grave: '<path d="M6 20V11A6 6 0 0 1 18 11V20" fill="currentColor" opacity="0.22"/><path d="M4 20H20"/><polygon points="12,8 14.5,11.5 12,15 9.5,11.5" fill="currentColor" opacity="0.7"/>',
+  relic: '<polygon points="12,3 19,9 16,20 8,20 5,9" fill="currentColor" opacity="0.26"/><circle cx="12" cy="12" r="2.2"/>',
+  trait: '<polygon points="12,2.5 20,7.5 20,16.5 12,21.5 4,16.5 4,7.5" fill="currentColor" opacity="0.22"/><circle cx="12" cy="12" r="3"/>',
+  hand: '<rect x="4" y="6" width="8" height="12" rx="1.2" transform="rotate(-10 8 12)" fill="currentColor" opacity="0.22"/><rect x="11" y="5" width="8" height="12" rx="1.2" transform="rotate(10 15 11)" fill="currentColor" opacity="0.3"/>',
+  home: '<path d="M3.5 11L12 3.5L20.5 11V20H14.5V14.5H9.5V20H3.5V11Z" fill="currentColor" opacity="0.22"/>',
+  compass: '<circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.16"/><polygon points="15.5,8.5 13.2,13.2 8.5,15.5 10.8,10.8" fill="currentColor"/>',
+  location: '<path d="M12 21C12 21 18 14.8 18 9.8A6 6 0 1 0 6 9.8C6 14.8 12 21 12 21Z" fill="currentColor" opacity="0.24"/><circle cx="12" cy="9.8" r="2.2" fill="currentColor"/>',
+  trophy: '<path d="M7 4H17V9.5A5 5 0 0 1 7 9.5V4Z" fill="currentColor" opacity="0.26"/><path d="M7 6H4V8.5A3 3 0 0 0 7 11M17 6H20V8.5A3 3 0 0 1 17 11M12 14.5V19M8.5 19H15.5"/>',
+  enemy: '<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity="0.18"/><path d="M8 9.5L10.5 11.5L8 13.5M16 9.5L13.5 11.5L16 13.5M9 16.5H15"/>',
+  star: '<polygon points="12,2.5 14.9,8.7 21.5,9.5 16.6,14 17.9,20.5 12,17.2 6.1,20.5 7.4,14 2.5,9.5 9.1,8.7" fill="currentColor" opacity="0.3"/>'
+};
+
+export function getUiSvgIcon(name, size = 14, extraClass = '') {
+  const path = UI_SVG_PATHS[name] || UI_SVG_PATHS.sparkle;
+  const cls = ['ui-svg-ico', extraClass].filter(Boolean).join(' ');
+  return `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
