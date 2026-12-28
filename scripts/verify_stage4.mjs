@@ -313,15 +313,17 @@ async function run() {
       const wrap = document.getElementById('pov-enemy-wrap');
       const vfx = document.getElementById('pov-vfx-overlay');
 
-      // A) 폴백 상태(standing 1장)에서 hit => isFallback=1 + is-fallback-motion
+      // A) 폴백 상태(미등록 standing 1장 적)에서 hit => isFallback=1 + is-fallback-motion
+      const origEnemy = { ...pov.currentEnemy };
+      pov.currentEnemy = { enemyId: 'TEST_UNREGISTERED_FALLBACK', enemyName: '테스트 폴백 적' };
       const resFallback = pov.triggerEnemyState('hit', 400, { withHitstop: false });
       const hasFallbackCls = wrap.classList.contains('is-fallback-motion');
 
       // B) 전용 hit 이미지 등록 시 => isFallback=0 + is-fallback-motion 제거
-      const enemyId = pov.currentEnemy.enemyId || 'TEST_ENEMY';
-      window.AssetResolver.registerEnemyStateAsset(enemyId, 'hit', './assets/cards/001.webp');
+      window.AssetResolver.registerEnemyStateAsset('TEST_UNREGISTERED_FALLBACK', 'hit', './assets/cards/001.webp');
       const resDedicated = pov.triggerEnemyState('hit', 400, { withHitstop: false });
       const hasFallbackAfter = wrap.classList.contains('is-fallback-motion');
+      pov.currentEnemy = origEnemy;
 
       // C) 자해(SELF_HARM) 시 적 정지 + 플레이어 자해 펄스
       pov.triggerEnemyState('standing', 0);

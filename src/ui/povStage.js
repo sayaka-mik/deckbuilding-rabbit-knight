@@ -1,5 +1,6 @@
 import { AssetResolver } from './assetResolver.js';
 import { ShellViewport } from './shellViewport.js';
+import { getEnemyMotionProfile } from '../config/assets.js';
 
 /**
  * ============================================================================
@@ -31,6 +32,7 @@ export class POVStage {
     this.active = false;
     this.isEnemyTurn = false;
     this.currentEnemy = { enemyId: null, enemyName: '' };
+    this.currentMotionProfile = getEnemyMotionProfile();
     this.currentState = 'standing';
     this.lastIsFallback = true;
     this.hitAltToggle = false;
@@ -108,9 +110,28 @@ export class POVStage {
 
   _scaleDuration(ms, { isDedicated = false } = {}) {
     const speed = Number(this.getBattleSpeed?.() || 1);
-    if (speed !== 2) return ms;
+    const profScale = isDedicated ? Number(this.currentMotionProfile?.durScale || 1) : 1;
+    const baseMs = Math.round(ms * profScale);
+    if (speed !== 2) return baseMs;
     const minFloor = isDedicated ? 200 : 160;
-    return Math.max(minFloor, Math.round(ms * 0.62));
+    return Math.max(minFloor, Math.round(baseMs * 0.62));
+  }
+
+  /**
+   * 7단계 B안: 적 아키타입 프로필 + 캐릭터별 CSS 변수 오버라이드를 #pov-enemy-wrap에 주입
+   * - povFrame(--pov-offset-x/y, --pov-scale) 변수는 절대 건드리지 않고 모션 변수만 독립 갱신
+   */
+  _applyMotionProfile() {
+    const profile = getEnemyMotionProfile(this.currentEnemy.enemyId, this.currentEnemy.enemyName);
+    this.currentMotionProfile = profile;
+    if (!this.enemyWrapEl) return profile;
+
+    this.enemyWrapEl.dataset.motionProfile = profile.profileName;
+    this.enemyWrapEl.style.setProperty('--motion-dur-scale', String(profile.durScale));
+    Object.entries(profile.vars || {}).forEach(([k, v]) => {
+      this.enemyWrapEl.style.setProperty(k, String(v));
+    });
+    return profile;
   }
 
   _syncCombatViewport() {
@@ -268,6 +289,7 @@ export class POVStage {
       this.stageFrameEl.classList.remove('is-enemy-turn', 'player-hit-flash');
     }
 
+    this._applyMotionProfile();
     this._mountEnemyLayers();
     this.renderEnemyPortrait('standing');
   }
@@ -299,6 +321,7 @@ export class POVStage {
         enemyName: e.name || this.currentEnemy.enemyName
       };
       this._clearQueue();
+      this._applyMotionProfile();
       this._mountEnemyLayers();
       this.renderEnemyPortrait('standing');
     }

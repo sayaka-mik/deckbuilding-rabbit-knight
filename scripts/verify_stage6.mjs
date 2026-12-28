@@ -367,26 +367,12 @@ async function run() {
           `now=${comboHit0} → after=${comboHitAfter}`
         );
 
-        // 6) 스탠딩 1장 폴백 적(COAL_MOLE 굴토끼) 하위 호환 회귀 검증
+        // 6) 스탠딩 1장 폴백 적(미등록 신규 적 시뮬레이션) 하위 호환 회귀 검증
         await page.evaluate(() => {
-          const eng = window.AppUI.engine;
-          eng.enemy.enemyId = 'COAL_MOLE';
-          eng.enemy.name = '굴토끼';
-          eng.enemy.maxHp = 85;
-          eng.enemy.hp = 85;
-          eng.enemy.armor = 14;
-          window.AppUI.enterRogueCombatView({
-            floor: 1,
-            isDream: false,
-            nodeType: 'NORMAL',
-            enemyId: 'COAL_MOLE',
-            isBoss: false,
-            isElite: false,
-            isDreamBoss: false
-          });
-          window.AppUI.flushAllLogs();
+          window.AssetResolver.registerEnemyStateAsset('TEST_STANDING_ONLY_MOB', 'standing', './assets/grabbit.webp');
+          window.POVStage._handleEnter({ enemyId: 'TEST_STANDING_ONLY_MOB', enemyName: '테스트 스탠딩 몹' });
         });
-        await page.waitForTimeout(220);
+        await page.waitForTimeout(180);
 
         const fallbackChecks = await page.evaluate(() => {
           const pov = window.POVStage;

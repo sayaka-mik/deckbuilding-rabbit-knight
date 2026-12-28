@@ -65,39 +65,39 @@ body.pov-combat-active .portrait-hint-bar {
   overflow: hidden;
 }
 
-/* ── 6단계 적 4상태(standing/attack/hit/guard) 역동적 원근·기울기 연출 키프레임 ──
-   · .pov-enemy-wrap: 전진 줌인 / 후방 넉백 깊이감(scale + translate) 담당
-   · .pov-enemy-state-img: 하반신 축(50% 78%) 기준 상체 3D 기울기(rotateX / rotateZ) 담당 */
+/* ── 7단계 B안: 5종 아키타입(brawler/heavy/agile/ranged/mystic) 파라미터화 키프레임 ──
+   · .pov-enemy-wrap: povFrame(--pov-offset-x/y, --pov-scale)을 가산/승산으로 보존하며 전진·사선·후방 깊이감 담당
+   · .pov-enemy-state-img: 독립 DOM 요소에서 하반신 축(50% 78%) 기준 상체 3D 기울기(rotateX / rotateZ) 담당 */
 @keyframes pov-enemy-breathe {
   0%, 100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); }
   50% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) - 0.55%)) scale(calc(var(--pov-scale, 1.21) * 1.012)); }
 }
 
-/* [피격 — 전용 일러]: 뒤로 밀려남(scale 0.88) + 좌/우 교차 반동 + 자연 복귀 */
+/* [피격 — 전용 일러]: 뒤로 밀려남 + 좌/우 교차 반동 + 자연 복귀 (아키타입 변수 치환) */
 @keyframes pov-enemy-hit-dedicated {
-  0% { transform: translate(calc(var(--pov-offset-x, 0%) - 13px), calc(var(--pov-offset-y, 20.5%) - 2.2%)) scale(calc(var(--pov-scale, 1.21) * 0.90)); filter: brightness(1.34) contrast(1.08); }
-  24% { transform: translate(calc(var(--pov-offset-x, 0%) - 10px), calc(var(--pov-offset-y, 20.5%) - 2.8%)) scale(calc(var(--pov-scale, 1.21) * 0.88)); filter: brightness(1.14); }
-  56% { transform: translate(calc(var(--pov-offset-x, 0%) + 5px), calc(var(--pov-offset-y, 20.5%) - 0.6%)) scale(calc(var(--pov-scale, 1.21) * 0.965)); filter: brightness(1.04); }
+  0% { transform: translate(calc(var(--pov-offset-x, 0%) - var(--hit-x, 13px)), calc(var(--pov-offset-y, 20.5%) + var(--hit-y, -2.2%))) scale(calc(var(--pov-scale, 1.21) * var(--hit-scale-0, 0.90))); filter: brightness(1.34) contrast(1.08); }
+  24% { transform: translate(calc(var(--pov-offset-x, 0%) - var(--hit-x-peak, 10px)), calc(var(--pov-offset-y, 20.5%) + var(--hit-y-peak, -2.8%))) scale(calc(var(--pov-scale, 1.21) * var(--hit-scale, 0.88))); filter: brightness(1.14); }
+  56% { transform: translate(calc(var(--pov-offset-x, 0%) + var(--hit-rebound-x, 5px)), calc(var(--pov-offset-y, 20.5%) - 0.6%)) scale(calc(var(--pov-scale, 1.21) * 0.965)); filter: brightness(1.04); }
   100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
 @keyframes pov-enemy-hit-dedicated-alt {
-  0% { transform: translate(calc(var(--pov-offset-x, 0%) + 13px), calc(var(--pov-offset-y, 20.5%) - 2.2%)) scale(calc(var(--pov-scale, 1.21) * 0.90)); filter: brightness(1.34) contrast(1.08); }
-  24% { transform: translate(calc(var(--pov-offset-x, 0%) + 10px), calc(var(--pov-offset-y, 20.5%) - 2.8%)) scale(calc(var(--pov-scale, 1.21) * 0.88)); filter: brightness(1.14); }
-  56% { transform: translate(calc(var(--pov-offset-x, 0%) - 5px), calc(var(--pov-offset-y, 20.5%) - 0.6%)) scale(calc(var(--pov-scale, 1.21) * 0.965)); filter: brightness(1.04); }
+  0% { transform: translate(calc(var(--pov-offset-x, 0%) + var(--hit-x, 13px)), calc(var(--pov-offset-y, 20.5%) + var(--hit-y, -2.2%))) scale(calc(var(--pov-scale, 1.21) * var(--hit-scale-0, 0.90))); filter: brightness(1.34) contrast(1.08); }
+  24% { transform: translate(calc(var(--pov-offset-x, 0%) + var(--hit-x-peak, 10px)), calc(var(--pov-offset-y, 20.5%) + var(--hit-y-peak, -2.8%))) scale(calc(var(--pov-scale, 1.21) * var(--hit-scale, 0.88))); filter: brightness(1.14); }
+  56% { transform: translate(calc(var(--pov-offset-x, 0%) - var(--hit-rebound-x, 5px)), calc(var(--pov-offset-y, 20.5%) - 0.6%)) scale(calc(var(--pov-scale, 1.21) * 0.965)); filter: brightness(1.04); }
   100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
 
 /* [피격 기울기 — 하반신 축(50% 78%) 기준 뒤로 젖혀졌다가 돌아오는 원근 틸트] */
 @keyframes pov-img-tilt-hit {
-  0% { transform: translateX(-50%) perspective(680px) rotateX(11deg) rotate(-6.8deg); }
-  28% { transform: translateX(-50%) perspective(680px) rotateX(14deg) rotate(-7.5deg); }
-  62% { transform: translateX(-50%) perspective(680px) rotateX(-2deg) rotate(2.2deg); }
+  0% { transform: translateX(-50%) perspective(680px) rotateX(calc(var(--hit-tilt-x, 14deg) * 0.78)) rotate(calc(var(--hit-tilt-z, 7.5deg) * -0.9)); }
+  28% { transform: translateX(-50%) perspective(680px) rotateX(var(--hit-tilt-x, 14deg)) rotate(calc(var(--hit-tilt-z, 7.5deg) * -1)); }
+  62% { transform: translateX(-50%) perspective(680px) rotateX(-2deg) rotate(calc(var(--hit-tilt-z, 7.5deg) * 0.3)); }
   100% { transform: translateX(-50%) perspective(680px) rotateX(0deg) rotate(0deg); }
 }
 @keyframes pov-img-tilt-hit-alt {
-  0% { transform: translateX(-50%) perspective(680px) rotateX(11deg) rotate(6.8deg); }
-  28% { transform: translateX(-50%) perspective(680px) rotateX(14deg) rotate(7.5deg); }
-  62% { transform: translateX(-50%) perspective(680px) rotateX(-2deg) rotate(-2.2deg); }
+  0% { transform: translateX(-50%) perspective(680px) rotateX(calc(var(--hit-tilt-x, 14deg) * 0.78)) rotate(calc(var(--hit-tilt-z, 7.5deg) * 0.9)); }
+  28% { transform: translateX(-50%) perspective(680px) rotateX(var(--hit-tilt-x, 14deg)) rotate(var(--hit-tilt-z, 7.5deg)); }
+  62% { transform: translateX(-50%) perspective(680px) rotateX(-2deg) rotate(calc(var(--hit-tilt-z, 7.5deg) * -0.3)); }
   100% { transform: translateX(-50%) perspective(680px) rotateX(0deg) rotate(0deg); }
 }
 
@@ -108,21 +108,21 @@ body.pov-combat-active .portrait-hint-bar {
   100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: none; }
 }
 @keyframes pov-img-tilt-dot {
-  0% { transform: translateX(-50%) perspective(680px) rotateX(6deg) rotate(-3.4deg); }
-  45% { transform: translateX(-50%) perspective(680px) rotateX(4deg) rotate(1.6deg); }
+  0% { transform: translateX(-50%) perspective(680px) rotateX(calc(var(--hit-tilt-x, 14deg) * 0.45)) rotate(calc(var(--hit-tilt-z, 7.5deg) * -0.45)); }
+  45% { transform: translateX(-50%) perspective(680px) rotateX(calc(var(--hit-tilt-x, 14deg) * 0.25)) rotate(calc(var(--hit-tilt-z, 7.5deg) * 0.22)); }
   100% { transform: translateX(-50%) perspective(680px) rotateX(0deg) rotate(0deg); }
 }
 
 /* [방어 성공/시전 — 전용 일러]: 충격 버티며 살짝 밀렸다가 단단히 홀드 후 복귀 */
 @keyframes pov-enemy-guard-dedicated {
   0% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) + 0.6%)) scale(calc(var(--pov-scale, 1.21) * 0.98)); }
-  22% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) - 1.2%)) scale(calc(var(--pov-scale, 1.21) * 0.935)); filter: brightness(1.2) drop-shadow(0 0 18px rgba(111, 212, 255, 0.55)); }
+  22% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) + var(--guard-y, -1.2%))) scale(calc(var(--pov-scale, 1.21) * var(--guard-scale, 0.935))); filter: brightness(1.2) drop-shadow(0 0 18px rgba(111, 212, 255, 0.55)); }
   62% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) - 0.4%)) scale(calc(var(--pov-scale, 1.21) * 0.97)); filter: brightness(1.06); }
   100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
 @keyframes pov-img-tilt-guard {
-  0% { transform: translateX(-50%) perspective(680px) rotateX(3deg) rotate(-1.2deg); }
-  28% { transform: translateX(-50%) perspective(680px) rotateX(6deg) rotate(-2.2deg); }
+  0% { transform: translateX(-50%) perspective(680px) rotateX(calc(var(--guard-tilt-x, 6deg) * 0.5)) rotate(calc(var(--guard-tilt-z, -2.2deg) * 0.5)); }
+  28% { transform: translateX(-50%) perspective(680px) rotateX(var(--guard-tilt-x, 6deg)) rotate(var(--guard-tilt-z, -2.2deg)); }
   100% { transform: translateX(-50%) perspective(680px) rotateX(0deg) rotate(0deg); }
 }
 
@@ -142,17 +142,17 @@ body.pov-combat-active .portrait-hint-bar {
   100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
 
-/* [공격 — 전용 일러]: 짧은 예비동작(웅크림) → 카메라 앞으로 대폭 돌진(scale 1.24, +5.2%) → 임팩트 홀드 → 복귀 */
+/* [공격 — 전용 일러]: 4박자 공용 뼈대 (예비 → 정점 → 홀드 → 복귀) + 아키타입/캐릭터별 X·Y·Scale·Tilt 변수 주입 */
 @keyframes pov-enemy-attack-dedicated {
-  0% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) - 1.8%)) scale(calc(var(--pov-scale, 1.21) * 0.94)); filter: brightness(0.96); }
-  24% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) + 5.2%)) scale(calc(var(--pov-scale, 1.21) * 1.24)); filter: brightness(1.16) contrast(1.06); }
-  54% { transform: translate(var(--pov-offset-x, 0%), calc(var(--pov-offset-y, 20.5%) + 3.6%)) scale(calc(var(--pov-scale, 1.21) * 1.18)); filter: brightness(1.08); }
+  0% { transform: translate(calc(var(--pov-offset-x, 0%) + var(--atk-pre-x, 0%)), calc(var(--pov-offset-y, 20.5%) + var(--atk-pre-y, -1.8%))) scale(calc(var(--pov-scale, 1.21) * var(--atk-pre-scale, 0.94))); filter: brightness(0.96); }
+  24% { transform: translate(calc(var(--pov-offset-x, 0%) + var(--atk-peak-x, 0%)), calc(var(--pov-offset-y, 20.5%) + var(--atk-peak-y, 5.2%))) scale(calc(var(--pov-scale, 1.21) * var(--atk-peak-scale, 1.24))); filter: brightness(var(--atk-peak-bright, 1.16)) contrast(1.06); }
+  54% { transform: translate(calc(var(--pov-offset-x, 0%) + var(--atk-hold-x, 0%)), calc(var(--pov-offset-y, 20.5%) + var(--atk-hold-y, 3.6%))) scale(calc(var(--pov-scale, 1.21) * var(--atk-hold-scale, 1.18))); filter: brightness(1.07); }
   100% { transform: translate(var(--pov-offset-x, 0%), var(--pov-offset-y, 20.5%)) scale(var(--pov-scale, 1.21)); filter: brightness(1); }
 }
 @keyframes pov-img-tilt-attack {
-  0% { transform: translateX(-50%) perspective(680px) rotateX(5deg) rotate(-2.4deg); }
-  24% { transform: translateX(-50%) perspective(680px) rotateX(-9deg) rotate(2.8deg); }
-  56% { transform: translateX(-50%) perspective(680px) rotateX(-5deg) rotate(1.4deg); }
+  0% { transform: translateX(-50%) perspective(680px) rotateX(var(--atk-pre-tilt-x, 5deg)) rotate(var(--atk-pre-tilt-z, -2.4deg)); }
+  24% { transform: translateX(-50%) perspective(680px) rotateX(var(--atk-tilt-x, -9deg)) rotate(var(--atk-tilt-z, 2.8deg)); }
+  56% { transform: translateX(-50%) perspective(680px) rotateX(calc(var(--atk-tilt-x, -9deg) * 0.55)) rotate(calc(var(--atk-tilt-z, 2.8deg) * 0.5)); }
   100% { transform: translateX(-50%) perspective(680px) rotateX(0deg) rotate(0deg); }
 }
 
@@ -212,10 +212,10 @@ body.pov-combat-active .portrait-hint-bar {
   filter: brightness(2.05) contrast(1.18);
 }
 .pov-enemy-wrap.state-hit {
-  animation: pov-enemy-hit-dedicated 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-enemy-hit-dedicated calc(0.44s * var(--motion-dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.state-hit.hit-alt {
-  animation: pov-enemy-hit-dedicated-alt 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-enemy-hit-dedicated-alt calc(0.44s * var(--motion-dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.is-fallback-motion.state-hit {
   animation: pov-enemy-hit-fallback 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -224,19 +224,19 @@ body.pov-combat-active .portrait-hint-bar {
   animation: pov-enemy-hit-fallback-alt 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.state-attack {
-  animation: pov-enemy-attack-dedicated 0.46s cubic-bezier(0.18, 0.95, 0.28, 1);
+  animation: pov-enemy-attack-dedicated calc(0.46s * var(--motion-dur-scale, 1)) cubic-bezier(0.18, 0.95, 0.28, 1);
 }
 .pov-enemy-wrap.is-fallback-motion.state-attack {
   animation: pov-enemy-attack-fallback 0.42s cubic-bezier(0.18, 0.95, 0.28, 1);
 }
 .pov-enemy-wrap.state-guard {
-  animation: pov-enemy-guard-dedicated 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-enemy-guard-dedicated calc(0.42s * var(--motion-dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.is-fallback-motion.state-guard {
   animation: pov-enemy-block 0.3s ease-out;
 }
 .pov-enemy-wrap.state-dot-hit {
-  animation: pov-enemy-dot-hit-dedicated 0.38s ease-out;
+  animation: pov-enemy-dot-hit-dedicated calc(0.38s * var(--motion-dur-scale, 1)) ease-out;
 }
 .pov-enemy-wrap.state-flinch {
   animation: pov-enemy-flinch 0.28s ease-out;
@@ -251,21 +251,21 @@ body.pov-combat-active .portrait-hint-bar {
   animation: pov-enemy-block 0.26s ease-out;
 }
 
-/* 하반신 축(50% 78%) 기준 상체 원근 기울기 연동 */
+/* 하반신 축(50% 78%) 기준 상체 원근 기울기 연동 (아키타입 템포 동기화) */
 .pov-enemy-wrap.state-hit .pov-enemy-state-img.is-active {
-  animation: pov-img-tilt-hit 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-img-tilt-hit calc(0.44s * var(--motion-dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.state-hit.hit-alt .pov-enemy-state-img.is-active {
-  animation: pov-img-tilt-hit-alt 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-img-tilt-hit-alt calc(0.44s * var(--motion-dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pov-enemy-wrap.state-dot-hit .pov-enemy-state-img.is-active {
-  animation: pov-img-tilt-dot 0.38s ease-out;
+  animation: pov-img-tilt-dot calc(0.38s * var(--motion-dur-scale, 1)) ease-out;
 }
 .pov-enemy-wrap.state-attack .pov-enemy-state-img.is-active {
-  animation: pov-img-tilt-attack 0.46s cubic-bezier(0.18, 0.95, 0.28, 1);
+  animation: pov-img-tilt-attack calc(0.46s * var(--motion-dur-scale, 1)) cubic-bezier(0.18, 0.95, 0.28, 1);
 }
 .pov-enemy-wrap.state-guard .pov-enemy-state-img.is-active {
-  animation: pov-img-tilt-guard 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pov-img-tilt-guard calc(0.42s * var(--motion-dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pov-enemy-img {

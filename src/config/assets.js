@@ -34,7 +34,7 @@ export const DEFAULT_VISUAL_PRESET = {
 // 캐릭터명 <-> 경량 WebP 스탠딩 이미지 파일 경로 매핑 사전 (원본 PNG는 assets_originals/ 보관)
 export const SpriteMap = {
   '메인 로고': './assets/logo.png',
-  '토끼기사 스탠딩': './assets/the_knight.webp',
+  '토끼기사 스탠딩': './assets/knight.webp',
   '토끼기사': './assets/knight.webp',
   '석궁병 제나': './assets/jena.webp',
   '굴토끼': './assets/grabbit.webp',
@@ -118,15 +118,192 @@ export const ENEMY_BASE_SLUGS = {
 
 /**
  * 적 4상태(standing / attack / hit / guard) 일러스트 매니페스트
- * - assets/enemies/{slug}/{state}.webp 또는 assets/enemies/{enemyId}/{state}.webp 등록 시
- *   404 지연 없이 즉시 적용되며, 미등록 상태/적은 자동으로 standing 폴백(isFallback: true)으로 동작합니다.
+ * - 16종 전체 적 슬러그(22종 EnemyDB 100% 커버)를 1줄 배열에서 자동 등록
+ * - 미등록 상태/적은 자동으로 standing 폴백(isFallback: true)으로 동작합니다.
  */
-export const ENEMY_STATE_ASSETS = {
-  nana: {
-    standing: './assets/enemies/nana/standing.webp',
-    attack: './assets/enemies/nana/attack.webp',
-    hit: './assets/enemies/nana/hit.webp',
-    guard: './assets/enemies/nana/guard.webp'
+export const ENEMY_FOUR_STATE_SLUGS = [
+  'baba', 'dancer', 'grabbit', 'jeanne', 'jena', 'juri', 'nael', 'nana',
+  'ninja_l', 'porabbit', 'santo', 'shami', 'taprabbit', 'ume', 'winterknight', 'witchrabbit'
+];
+
+export const ENEMY_STATE_ASSETS = Object.fromEntries(
+  ENEMY_FOUR_STATE_SLUGS.map((slug) => [
+    slug,
+    {
+      standing: `./assets/enemies/${slug}/standing.webp`,
+      attack: `./assets/enemies/${slug}/attack.webp`,
+      hit: `./assets/enemies/${slug}/hit.webp`,
+      guard: `./assets/enemies/${slug}/guard.webp`
+    }
+  ])
+);
+
+/**
+ * 주인공(플레이어) 4상태 에셋 예약 슬롯 (적 폴더와 분리 보관 — 추후 VN/컷인/리액션 확장용)
+ */
+export const PLAYER_STATE_ASSETS = {
+  knight: {
+    standing: './assets/player/knight/standing.webp',
+    attack: './assets/player/knight/attack.webp',
+    hit: './assets/player/knight/hit.webp',
+    guard: './assets/player/knight/guard.webp'
+  }
+};
+
+/**
+ * 7단계 B안: 5종 아키타입(체급·전투 성향) CSS 변수 기반 모션 프리셋
+ * - 공용 4박자 키프레임(styles/povCombat.css)을 유지한 채 CSS 변수만 치환하여
+ *   povFrame(--pov-offset-x/y, --pov-scale)과 충돌 없이 가산/승산 합성됨
+ */
+export const MOTION_PROFILES = {
+  // 1) 정면 펀치 근접형 (표준 · 기존 나나 기준)
+  brawler: {
+    durScale: 1.0,
+    vars: {
+      '--atk-pre-x': '0%', '--atk-pre-y': '-1.8%', '--atk-pre-scale': '0.94',
+      '--atk-peak-x': '0%', '--atk-peak-y': '5.2%', '--atk-peak-scale': '1.24', '--atk-peak-bright': '1.16',
+      '--atk-hold-x': '0%', '--atk-hold-y': '3.6%', '--atk-hold-scale': '1.18',
+      '--atk-pre-tilt-x': '5deg', '--atk-pre-tilt-z': '-2.4deg',
+      '--atk-tilt-x': '-9deg', '--atk-tilt-z': '2.8deg',
+      '--hit-x': '13px', '--hit-x-peak': '10px', '--hit-rebound-x': '5px',
+      '--hit-y': '-2.2%', '--hit-y-peak': '-2.8%',
+      '--hit-scale-0': '0.90', '--hit-scale': '0.88',
+      '--hit-tilt-x': '14deg', '--hit-tilt-z': '7.5deg',
+      '--guard-y': '-1.2%', '--guard-scale': '0.935',
+      '--guard-tilt-x': '6deg', '--guard-tilt-z': '-2.2deg'
+    }
+  },
+  // 2) 중갑·장병기·탱커형 (묵직한 템포 · 대형 무기 잘림 방지 · 저반동)
+  heavy: {
+    durScale: 1.12,
+    vars: {
+      '--atk-pre-x': '0%', '--atk-pre-y': '-1.0%', '--atk-pre-scale': '0.96',
+      '--atk-peak-x': '0%', '--atk-peak-y': '2.6%', '--atk-peak-scale': '1.13', '--atk-peak-bright': '1.13',
+      '--atk-hold-x': '0%', '--atk-hold-y': '1.8%', '--atk-hold-scale': '1.09',
+      '--atk-pre-tilt-x': '3deg', '--atk-pre-tilt-z': '-1.5deg',
+      '--atk-tilt-x': '-5deg', '--atk-tilt-z': '1.8deg',
+      '--hit-x': '8px', '--hit-x-peak': '6px', '--hit-rebound-x': '3px',
+      '--hit-y': '-1.2%', '--hit-y-peak': '-1.5%',
+      '--hit-scale-0': '0.945', '--hit-scale': '0.93',
+      '--hit-tilt-x': '8deg', '--hit-tilt-z': '4.2deg',
+      '--guard-y': '-0.6%', '--guard-scale': '0.96',
+      '--guard-tilt-x': '3.5deg', '--guard-tilt-z': '-1.2deg'
+    }
+  },
+  // 3) 경량·민첩 암살/무희형 (빠른 템포 · 횡스윙 · 경쾌하고 큰 틸트)
+  agile: {
+    durScale: 0.84,
+    vars: {
+      '--atk-pre-x': '-3%', '--atk-pre-y': '-1.2%', '--atk-pre-scale': '0.95',
+      '--atk-peak-x': '4%', '--atk-peak-y': '3.4%', '--atk-peak-scale': '1.19', '--atk-peak-bright': '1.15',
+      '--atk-hold-x': '2%', '--atk-hold-y': '2.2%', '--atk-hold-scale': '1.13',
+      '--atk-pre-tilt-x': '4deg', '--atk-pre-tilt-z': '-3.4deg',
+      '--atk-tilt-x': '-7deg', '--atk-tilt-z': '3.8deg',
+      '--hit-x': '15px', '--hit-x-peak': '12px', '--hit-rebound-x': '6px',
+      '--hit-y': '-2.4%', '--hit-y-peak': '-3.1%',
+      '--hit-scale-0': '0.885', '--hit-scale': '0.86',
+      '--hit-tilt-x': '15deg', '--hit-tilt-z': '8.5deg',
+      '--guard-y': '-1.4%', '--guard-scale': '0.92',
+      '--guard-tilt-x': '7deg', '--guard-tilt-z': '-2.6deg'
+    }
+  },
+  // 4) 원거리 석궁 사격 킥백형 (3B: 조준 → 발사 순간 뒤로 톡 튀는 반동 킥백)
+  ranged: {
+    durScale: 0.94,
+    vars: {
+      '--atk-pre-x': '0%', '--atk-pre-y': '0.4%', '--atk-pre-scale': '1.04',
+      '--atk-peak-x': '0%', '--atk-peak-y': '-1.6%', '--atk-peak-scale': '0.96', '--atk-peak-bright': '1.18',
+      '--atk-hold-x': '0%', '--atk-hold-y': '-0.9%', '--atk-hold-scale': '0.985',
+      '--atk-pre-tilt-x': '-3deg', '--atk-pre-tilt-z': '0.8deg',
+      '--atk-tilt-x': '7deg', '--atk-tilt-z': '-1.6deg',
+      '--hit-x': '13px', '--hit-x-peak': '10px', '--hit-rebound-x': '5px',
+      '--hit-y': '-2.0%', '--hit-y-peak': '-2.6%',
+      '--hit-scale-0': '0.905', '--hit-scale': '0.89',
+      '--hit-tilt-x': '14deg', '--hit-tilt-z': '7.2deg',
+      '--guard-y': '-1.0%', '--guard-scale': '0.94',
+      '--guard-tilt-x': '5deg', '--guard-tilt-z': '-1.8deg'
+    }
+  },
+  // 5) 마도서·성서·주술 부유 시전형 (3B: 근접 돌진 없이 우아한 상승 부유 시전)
+  mystic: {
+    durScale: 0.98,
+    vars: {
+      '--atk-pre-x': '0%', '--atk-pre-y': '0.2%', '--atk-pre-scale': '0.99',
+      '--atk-peak-x': '0%', '--atk-peak-y': '-2.2%', '--atk-peak-scale': '1.09', '--atk-peak-bright': '1.22',
+      '--atk-hold-x': '0%', '--atk-hold-y': '-1.4%', '--atk-hold-scale': '1.06',
+      '--atk-pre-tilt-x': '2deg', '--atk-pre-tilt-z': '-0.8deg',
+      '--atk-tilt-x': '-4deg', '--atk-tilt-z': '1.2deg',
+      '--hit-x': '11px', '--hit-x-peak': '9px', '--hit-rebound-x': '4px',
+      '--hit-y': '-1.8%', '--hit-y-peak': '-2.3%',
+      '--hit-scale-0': '0.915', '--hit-scale': '0.90',
+      '--hit-tilt-x': '11deg', '--hit-tilt-z': '6.0deg',
+      '--guard-y': '-1.0%', '--guard-scale': '0.94',
+      '--guard-tilt-x': '5deg', '--guard-tilt-z': '-1.6deg'
+    }
+  }
+};
+
+// 슬러그별 기본 모션 아키타입 매핑 (16종 전체 적 커버)
+export const ENEMY_MOTION_PROFILES = {
+  nana: 'brawler',
+  baba: 'brawler',
+  grabbit: 'brawler',
+  juri: 'brawler',
+  porabbit: 'brawler',
+  santo: 'brawler',
+  ume: 'brawler',
+  winterknight: 'heavy',
+  shami: 'heavy',
+  taprabbit: 'heavy',
+  ninja_l: 'agile',
+  dancer: 'agile',
+  jena: 'ranged',
+  nael: 'mystic',
+  jeanne: 'mystic',
+  witchrabbit: 'mystic'
+};
+
+// 캐릭터별 개별 CSS 변수 미세 오버라이드 (B안 기반 단계적 커스텀 확장 슬롯)
+export const ENEMY_MOTION_OVERRIDES = {
+  // 설산의 기사: 좌하단으로 창을 당겼다가 우상단 사선으로 찌르며 얼음 창끝과 얼굴 동시 부각
+  winterknight: {
+    vars: {
+      '--atk-pre-x': '-6%', '--atk-pre-y': '3.2%', '--atk-pre-scale': '0.96',
+      '--atk-peak-x': '5%', '--atk-peak-y': '-1.4%', '--atk-peak-scale': '1.14',
+      '--atk-hold-x': '3%', '--atk-hold-y': '-0.6%', '--atk-hold-scale': '1.10',
+      '--atk-pre-tilt-x': '4deg', '--atk-pre-tilt-z': '-3.2deg',
+      '--atk-tilt-x': '-6deg', '--atk-tilt-z': '3.4deg'
+    }
+  },
+  // 토끼닌자 엘: 좌→우 날카로운 쿠나이 급습
+  ninja_l: {
+    durScale: 0.82,
+    vars: {
+      '--atk-pre-x': '-4.5%', '--atk-pre-y': '-1.0%',
+      '--atk-peak-x': '5%', '--atk-peak-y': '3.6%',
+      '--atk-hold-x': '2.5%', '--atk-hold-y': '2.2%'
+    }
+  },
+  // 토끼무희: 우→좌 우아한 부채 스윙
+  dancer: {
+    durScale: 0.88,
+    vars: {
+      '--atk-pre-x': '4%', '--atk-pre-y': '-1.2%', '--atk-pre-tilt-z': '3.2deg',
+      '--atk-peak-x': '-4%', '--atk-peak-y': '2.6%', '--atk-peak-scale': '1.15', '--atk-tilt-z': '-3.6deg',
+      '--atk-hold-x': '-2%', '--atk-hold-y': '1.6%', '--atk-hold-scale': '1.10'
+    }
+  },
+  // 탈영병 산토 / 눈토끼 우메: 근접 펀치이되 보스·체급에 맞춰 피격 넉백만 묵직하게 축소
+  santo: {
+    durScale: 1.04,
+    vars: { '--hit-x': '10px', '--hit-x-peak': '8px', '--hit-scale': '0.91', '--hit-tilt-x': '10deg', '--hit-tilt-z': '5.2deg' }
+  },
+  ume: {
+    vars: { '--hit-x': '10px', '--hit-x-peak': '8px', '--hit-scale': '0.91', '--hit-tilt-x': '10.5deg', '--hit-tilt-z': '5.5deg' }
+  },
+  // 독니토끼: 살짝 빠른 근접 연타 템포
+  porabbit: {
+    durScale: 0.90
   }
 };
 
@@ -247,6 +424,22 @@ export function getEnemyBaseSlug(enemyId, enemyName) {
   if (enemyId && ENEMY_BASE_SLUGS[enemyId]) return ENEMY_BASE_SLUGS[enemyId];
   if (enemyName && ENEMY_BASE_SLUGS[enemyName]) return ENEMY_BASE_SLUGS[enemyName];
   return null;
+}
+
+export function getEnemyMotionProfile(enemyId = null, enemyName = '') {
+  const slug = getEnemyBaseSlug(enemyId, enemyName);
+  const profileName = (slug && ENEMY_MOTION_PROFILES[slug]) || 'brawler';
+  const base = MOTION_PROFILES[profileName] || MOTION_PROFILES.brawler;
+  const ov = (enemyId && ENEMY_MOTION_OVERRIDES[enemyId]) || (slug && ENEMY_MOTION_OVERRIDES[slug]) || null;
+  return {
+    slug: slug || '',
+    profileName,
+    durScale: ov?.durScale ?? base.durScale ?? 1.0,
+    vars: {
+      ...base.vars,
+      ...(ov?.vars || {})
+    }
+  };
 }
 
 export function getPovFrame(name, enemyId = null, state = 'standing') {
